@@ -117,3 +117,14 @@ dialog header .x{flex:none}
 [data-mode=ski] #bsnd{display:block}#bjump{touch-action:none;user-select:none;-webkit-user-select:none}
 @media(max-width:1000px){#trick{top:176px}}@media(max-width:700px){#trick{top:176px;padding:10px 16px 7px}#trn{font-size:25px}#trp{font-size:15.5px}#elan{bottom:150px;left:0;transform:none;width:150px}}
 @media(max-width:700px){[data-mode=ski] #toast,#trick{top:204px}}@media(min-width:701px) and (max-width:900px){[data-mode=ski] #ski{top:160px}[data-mode=ski] #toast,#trick{top:218px}}
+#vie{left:0;bottom:0;display:flex;gap:5px;background:#fff;border-radius:9px;padding:10px 13px 9px}#vie[hidden]{display:none}#vie i{width:22px;height:20px;background:#d92f27;clip-path:path('M11 20C4 14 0 10.500 0 6A6 6 0 0 1 11 2.700A6 6 0 0 1 22 6C22 10.500 18 14 11 20Z')}#vie i.vide{background:#cfd5e2}[data-mode]:not([data-mode=drive]) #vie{display:none}
+@media(max-width:1000px){#vie{bottom:54px}}@media(max-width:700px),(pointer:coarse){#vie{bottom:0;padding:9px 9px 8px;gap:4px}#vie i{width:22px;height:20px;zoom:.72}}
+#ouch{display:none;position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,#d92f2700 45%,#d92f27cc 100%)}#ouch.on{display:block;animation:ouch .7s ease-out forwards}@keyframes ouch{0%{opacity:1}100%{opacity:0}}
+
+/* sur un manège, seuls les boutons utiles restent */
+body[data-ride] #bcar,body[data-ride] #bski,body[data-ride] #bhop,body[data-ride] #bthrow{display:none!important}
+
+/* les fusils: bouton, mire et lunette */
+#barme{display:none;right:0;bottom:190px;min-height:48px;font-size:16px}:is([data-mode=drive][data-foot]:not([data-ice]),[data-mode=place]) #barme:not([hidden]){display:block}body[data-ride] #barme{display:none!important}
+[data-mode=place][data-arme] #bthrow{display:block;bottom:124px}[data-arme] #dot{width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(circle,#fff 0 2px,transparent 2.5px);box-shadow:0 0 0 2px #fffc,0 0 0 3.5px #14264a88}
+#lunette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#14264acc,#14264acc) center/1.5px 72vmin no-repeat,linear-gradient(#14264acc,#14264acc) center/72vmin 1.5px no-repeat,radial-gradient(circle at center,transparent 0 37vmin,#0b0e14 37.6vmin)}#lunette[hidden]{display:none}

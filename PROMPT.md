@@ -467,6 +467,8 @@ Acheter ou choisir une auto la place à (5 ; 17), face à la rue, avec le joueur
 | Avion : monter à bord, débarquer une fois arrêté | E | bouton |
 | Avion : gaz, ralentir; tourner; monter, descendre | W, S; A, D; Espace, Maj | pouce gauche; boutons « Monter » et « Descendre » |
 | Jour ou nuit | N | bouton |
+| Changer d'arme; tirer; viser | G; clic ou B; clic droit | boutons « Arme » et « Tirer » |
+| Manège : embarquer, débarquer | E | bouton |
 | Annonces; fiche; aide | L; F; H | boutons |
 
 - En ski ou en snowboard : W fonce, A et D tournent, S freine, X change d'équipement. Dans les airs, A et D font les vrilles, W et S les saltos, Espace gardé fait un grab. Sur tactile : pouce vers le haut, de côté, vers le bas, et un bouton « Sauter » à garder enfoncé.
@@ -990,6 +992,19 @@ Facultatif : il faut un dépôt GitHub et un compte Azure. Ne crée aucune resso
 - Un envoi sur `main` remplace le site, sauf si seuls des fichiers `.md` ont changé. Une demande de fusion crée une copie de test à une adresse à part, effacée à la fermeture. On peut aussi relancer la mise en ligne à la main.
 - Avant l'envoi, vérifie la syntaxe de chaque module et la présence de chaque fichier demandé, **majuscules comprises** : Azure les distingue dans les noms de fichiers, un Mac non.
 - Épingle les actions à un commit précis, donne au workflow des droits de lecture seulement et garde le jeton de déploiement dans un secret GitHub, jamais dans le code.
+
+## 38. Trafic, bandits, prison, armurerie et parc d'attractions
+
+- **Trafic.** Des autos roulent dans les rues des deux villes, gardent leur droite, arrêtent aux coins, évitent le joueur et klaxonnent. Douze modèles inventés de plus au concessionnaire, de 7 500 $ à 850 000 $ : petite rétro, tout-terrain, camionnette, sport, supersport. Aucune marque ni aucun logo réel.
+- **Amende.** Accrocher une auto, en marche ou stationnée, coûte exactement 15 000 $, ou ce qui reste en poche.
+- **Casser la ville.** Briser un poteau, une borne, une clôture ou une pancarte fait venir la police, qui amène en prison.
+- **Les Masqués.** Une bande de bandits facile à reconnaître : masques, chandails rayés, auto mauve, étiquette « Bandits » et flèche mauve sur la carte. Ils volent de l'argent et enlèvent des cœurs. On les arrête avec des boules de neige ou en fonçant dans leur auto : prime de 1 500 $.
+- **Arrestations.** La police arrête aussi des personnages : un chauffard, un piéton, les bandits. On les retrouve ensuite en cellule.
+- **Pénitencier de Saint-Flocon.** Une très grande prison : murs avec barbelés, six miradors avec projecteurs, poste de garde, château d'eau, cour avec détenus et gardiens. Dedans : accueil avec photo, bloc de quarante cellules sur deux étages, cafétéria, gymnase. Le joueur arrêté y attend 20 secondes ou paie 500 $. Derrière l'affiche « LIBERTÉ », il peut creuser un tunnel et s'évader; la police le cherche alors dehors.
+- **Voler une auto de police.** Possible, mais la police arrive tout de suite, on ne peut pas la semer, et ça finit en cellule.
+- **Armurerie du Nord.** Magasin en bois rond, chemin des Épinettes, avec stand de tir et pointage. Cinq armes jouets : pistolet à neige 900 $, fusil à peinture 3 500 $, carabine à lunette 8 000 $, mitraillette à peinture 15 000 $, bazooka à neige 40 000 $. Elles tirent de la neige et de la peinture : les personnes touchées tombent, restent tachées, se relèvent et se sauvent. Jamais de sang ni de blessure, et les enfants ne sont pas des cibles. Deux passants touchés en 25 secondes, ou un policier : la police arrive.
+- **Féerie boréale.** Un parc d'attractions original au bord de l'autoroute, sans nom, personnage ni dessin tiré d'un parc réel. Entrée, rue des Lanternes, grande boule de neige, six manèges où l'on monte vraiment, visiteurs, feux d'artifice la nuit. Trois lieux à visiter : le château de Givrelune; le Manoir aux Murmures, avec fantômes, portraits qui suivent du regard et passage secret; la Croisière des lutins, un tour de bateau d'une minute et quart dans un soulier géant : atelier de jouets, grotte de glace, tunnel de bonbons, fête à la cabane à sucre et chorale, sur un air composé pour le jeu.
+- **Emplacements.** Le Carrefour Saint-Flocon est rue du Quai Ouest, loin des autres magasins. Garde au moins une centaine de mètres entre les grands commerces.
 
 ---
 
