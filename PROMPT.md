@@ -573,6 +573,7 @@ Teste chaque étape dans un vrai navigateur, sans fenêtre visible, avec capture
 - [ ] Au garage, les cinq ailerons et les cinq motifs se posent sur les sept modèles sans flotter ni traverser la carrosserie. Rien n'est débité avant « Installer »; une pièce déjà achetée ne se paie pas deux fois; quitter sans installer ne change pas l'auto. Après un rechargement, les pièces sont encore là.
 - [ ] L'exemple hypothécaire de la section 9 donne 2 301 $ par mois.
 - [ ] Aucun chevauchement d'interface ni défilement horizontal aux trois tailles de la section 16, dans chaque mode.
+- [ ] Aucun bâtiment n'est fermé : pour chaque porte, le bouton apparaît, on entre, toutes les pièces et toutes les actions sont accessibles à pied, et on ressort devant la même porte.
 - [ ] Toutes les photos et toutes les textures sont CC0, créditées et liées à leur source. Aucune ne vient d'un site d'annonces.
 - [ ] Le style est cohérent et t'est propre.
 
@@ -934,7 +935,41 @@ Ce sont de vraies formes solides, à l'échelle du joueur.
 - La nuit : lune, étoiles, aurores boréales au nord, fenêtres allumées, lampadaires, vitrines, bords de piste, phares et feux arrière. À l'intérieur des maisons, il fait nuit dehors et les lampes éclairent les pièces.
 - Le jour ne doit rien coûter de plus : pas une lampe calculée quand il fait clair. La nuit, évite une vraie lumière 3D par lampadaire : peins toutes les flaques de lumière dans une image vue du dessus que les matières relisent.
 
-## 32. Mise en ligne
+## 32. Ferme, animalerie et compagnons
+
+- **Ferme des Flocons**, rang du Verger : maison de ferme, grange, silo, clôtures toutes fermées. Vaches, chevaux, moutons, cochons dans leur enclos et poules se promènent, broutent et picorent. On peut les flatter.
+- **Animalerie Pattes et plumes**, rue Principale : on y entre à pied. Quatre chiens, quatre chats et quatre oiseaux attendent dans des enclos propres, chacun avec un nom, un caractère et un prix (60 à 900 $). E ouvre la fiche, un bouton confirme l'adoption.
+- L'animal adopté suit à pied, s'assoit dans l'auto, entre dans les maisons et reste après un rechargement. On peut lui donner un nom et le laisser à la maison.
+- **Modèles.** Sculpte les animaux en volumes continus, avec squelette et pelage; les oiseaux ont des plumes posées une à une qui se chevauchent. Pas d'assemblage visible de boules et de boîtes. Garde une version légère au-delà de 7 m.
+
+## 33. Lois de la physique, vol d'autos et Comète
+
+- **Physique.** Poteaux, arrêts, clôtures, bacs, bornes-fontaines, bonshommes de neige et autos stationnées ont une masse, une résistance et un frottement. Un choc renverse, casse ou pousse selon l'énergie; l'auto perd la quantité de mouvement qu'elle donne et sa carrosserie se bosselle. Un gros arbre ou un mur arrête net.
+- **Vol d'autos.** À pied, E à côté d'une auto stationnée la vole : l'alarme sonne, le propriétaire crie, la neige du toit s'envole avec la vitesse. L'auto du joueur reste où elle est, un point orange la montre sur la carte. Au-delà de trois autos volées, la plus ancienne retourne chez elle.
+- **Comète**, au concessionnaire : 500 km/h, 1 000 000 000 $. Les collisions restent justes à cette vitesse (découpe le déplacement en petits pas).
+
+## 34. Police, hôpital, centre d'achat et magasins de jouets
+
+Chaque lieu a sa façade, son stationnement déneigé avec quelques autos, un bouton dans « À voir aussi », un dessin sur la carte et un intérieur où l'on marche. E entre, agit et sort. Charge un intérieur seulement quand on y entre et libère-le à la sortie.
+
+- **Poste de police**, rue Principale : accueil avec sergent, avis de recherche drôles, bureau des enquêtes, salle d'interrogatoire, deux cellules. Le sergent réclame 500 $ par auto volée. On peut s'enfermer dans la cellule libre : la porte bloque vraiment et se rouvre après six secondes. Un prisonnier jase dans l'autre. Deux autos de police dehors, bande bleue et gyrophares; on peut les voler, et les gyrophares clignotent.
+- **Hôpital**, rue du Quai, enseigne H blanc sur bleu : accueil et salle d'attente, urgence (le médecin fait un examen), radiologie (un squelette s'allume sur l'écran), corridor et quatre chambres avec lits, moniteurs animés et patients. Une ambulance dehors, qu'on peut voler aussi. N'utilise pas de croix rouge : c'est un emblème protégé.
+- **Carrefour Saint-Flocon**, chemin des Épinettes : hall vitré, fontaine animée où lancer une pièce, trois comptoirs de restauration et quatre boutiques (jouets, mode, sports, électronique).
+- **Cinq boutiques de jouets** réparties dans le village, chacune avec ses couleurs, un ourson sur le toit et un petit train qui tourne. Douze jouets à acheter (8 à 45 $), modélisés en rondeur : ourson, canard, camion, dinosaure, fusée, robot, locomotive, avion, ballon, toupie, licorne, blocs. Le jouet choisi se voit dans la main, dedans comme dehors, et la collection est retenue.
+
+## 35. Tous les bâtiments s'ouvrent
+
+Aucune porte n'est un décor : tout bâtiment fermé du village et de Port-Aurore a un intérieur. On y entre avec E, à pied devant la porte ou en auto arrêtée devant la façade. Le bouton rouge nomme toujours l'endroit (« Entrer au 214, rue du Phare », « Entrer dans l'église »).
+
+- **Maisons ordinaires (536).** Même générateur d'intérieurs que les maisons à vendre, avec un plan et un décor tirés de l'adresse : la même porte mène toujours à la même maison. Couleurs tirées de la façade. Un habitant s'y trouve, avec un prénom, une allure et trois répliques, et répond à « Parler à… ». Pas de fiche, pas de prix, pas de récompense.
+- **Commerces.** Un décor par métier (au moins : dépanneur, café, quincaillerie, boulangerie, pâtisserie, pharmacie, casse-croûte, coiffure, barbier, librairie, boucherie, poissonnerie, fromagerie, fleuriste, cordonnerie, dentiste, friperie, bar, notaire, banque, épicerie, musique, galerie, hôtel, vélos, crémerie, jeux, bijouterie, cinéma). L'enseigne choisit le décor. Chacun a un commis qui répond, des clients et un petit achat.
+- **Grands lieux du village.** Église (bancs, vitraux, orgue, cloche à sonner); université BOBINE (hall avec bobine géante, amphithéâtre, bibliothèque, laboratoire); écoles (corridor à casiers, classe, local d'arts, gymnase avec panier à lancer); garderies (salle de jeux, sieste, cuisine); laiterie de la ferme; salle de montre du concessionnaire avec deux vraies autos du jeu et le catalogue; atelier de mécanique; cabane à patins; 22 cabanes à pêche où l'on pêche des poissons qui se vendent; cabanons derrière les maisons; chalet au pied du mont, où l'on entre en skis et d'où l'on ressort en skis.
+- **Aéroports.** Aérogare à deux portes : on entre côté ville, on ressort côté piste, et l'inverse. Comptoirs, tableau des départs, carrousel à bagages qui tourne, café. Tour de contrôle avec la vraie vue d'en haut. Hangar de l'aéroclub avec un biplan.
+- **Port-Aurore (377 immeubles).** Une enseigne au rez-de-chaussée ouvre sur son commerce. Ailleurs, un hall avec concierge et un ascenseur jusqu'au dernier étage : un appartement habité ou un bureau, avec la vraie vue de la ville à cette hauteur. L'hôtel-château et le phare s'ouvrent aussi.
+
+La vue par les fenêtres est prise dans la vraie ville, à la hauteur de la pièce, de jour comme de nuit. Les plans ne se chargent qu'à la première porte ouverte. Entrer prend environ une seconde, et la mémoire ne grossit pas d'une visite à l'autre. Un rechargement ramène dans la même pièce, au même étage.
+
+## 36. Mise en ligne
 
 Facultatif : il faut un dépôt GitHub et un compte Azure. Ne crée aucune ressource et ne rends rien public sans l'accord de la personne.
 

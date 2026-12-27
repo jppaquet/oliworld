@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AIRPORTS, height } from './relief.js';
+import { buildServices } from './services.js';
 import { people, eye as folkEye } from './gens.js';
 import { buildAirport } from './aeroport.js';
 import { thing, hold } from './physics.js';
@@ -107,7 +108,11 @@ export const KIDS=[
   ['parc1','parc','Parc des Bouleaux',42,-1,25.5,{a:0xd92f27,c:0x0b4ea2,kit:{}}], ['parc2','parc','Parc du Lac',53,-1,25.5,{a:0x0b4ea2,c:0x1fa3a8,kit:{},sp:'bateau'}], ['parc3','parc','Parc des Vergers',75,-1,25.5,{a:0x3f7f6a,c:0xe07a3f,kit:{a:0x3f7f6a,b:0xd92f27,p:0x0b4ea2,s:0xe07a3f,s2:0xf2c84b},sp:'haut'}]
 ].map(site);
 export const FARM=site(['ferme','ferme','Ferme des Flocons',74,1,44,{},{z0:-62,hello:'Te voilà à la Ferme des Flocons. Débarque et va flatter les animaux : E devant une vache, un cheval ou un mouton'}]), PETSHOP=site(['animalerie','animalerie','Animalerie Pattes et plumes',6,1,13,{},{z0:-10,hello:'Te voilà à l’animalerie. Appuie sur E pour entrer et repartir avec un chat, un chien ou un oiseau'}]);
-export const SITES=[...KIDS,FARM,PETSHOP];
+// services et commerces: poste de police, hôpital, centre d'achat et boutiques de jouets un peu partout
+const TOYLOOK=[{wall:0xf2c84b,a:0x1f8f8a,trim:0xffffff,sign:'#d92f27',in:0xfdf0c8},{wall:0x7fc4dd,a:0xd92f27,trim:0xffffff,sign:'#14264a',in:0xe3f2f8,fem:1,skin:0xe8b796,hair:0xc9a24a},{wall:0xe88fb0,a:0x7a4fc0,trim:0xffffff,sign:'#5b2f9f',in:0xfce6ee,shirt:0xf7f4ec,skin:0x8d5a3c},{wall:0x8fcf8a,a:0xf0802c,trim:0xffffff,sign:'#0b4ea2',in:0xe9f6e2,fem:1,skin:0xc98f6b,hair:0x17110e},{wall:0xf0a060,a:0x0b4ea2,trim:0xffffff,sign:'#8c2459',in:0xfdeedd,skin:0xe3b190,hair:0x8a8a8a}];
+export const SERVICES=[['police','police','Poste de police de Saint-Flocon',4,1,14,{a:0x0b4ea2,trim:0xf1ede4,sign:'#0b4ea2'},{z0:-11,hello:'Te voilà au poste de police. Appuie sur E pour entrer'}],['hopital','hopital','Hôpital de Saint-Flocon',9,1,19,{a:0x2f8f8a,trim:0xffffff,sign:'#0b4ea2'},{z0:-15,hello:'Te voilà à l’hôpital. Appuie sur E pour entrer'}],['centre','centre','Carrefour Saint-Flocon',14,1,26,{a:0x8c2459,trim:0xffffff,sign:'#8c2459'},{z0:-22,hello:'Te voilà au centre d’achat. Appuie sur E pour entrer'}],
+  ...[['Jouets La Bobinette',7,-1],['Jouets des Épinettes',12,-1],['Jouets des Bouleaux',45,-1],['Jouets Cardinal',66,1],['Jouets du Verger',71,1]].map(([n,k,side],i)=>['jouets'+(i+1),'jouets',n,k,side,9.5,TOYLOOK[i],{z0:-7,seed:11+i*7,sign:n,hello:`Te voilà chez ${n}. Appuie sur E pour entrer`}])].map(site);
+export const SITES=[...KIDS,FARM,PETSHOP,...SERVICES];
 /* Aéroport, à l'ouest du village: son chemin et ses deux carrefours s'ajoutent au réseau une fois le village construit, pour ne déranger aucun tirage. */
 const AP=AIRPORTS[0], W0=nodes[key[[-4,2]]], AR=(()=>{ const x=AP.x+288,z=AP.z,len=Math.hypot(x-W0.x,z-W0.z); return {a:key[[-4,2]],b:-1,name:'chemin de l’Aéroport',base:100,quiet:1,len,dx:(x-W0.x)/len,dz:(z-W0.z)/len,x,z}; })();
 export const AIR={id:'aeroport',kind:'aeroport',name:AP.name,address:AP.name,x:AP.x+236,z:AP.z,hello:'Te voilà à l’aéroport. Débarque, contourne l’aérogare et approche-toi d’un avion : E pour le piloter'};
@@ -138,6 +143,8 @@ const inFood=(x,z)=>{const dx=x-FOOD.x,dz=z-FOOD.z,c=Math.cos(FOOD.ry),s=Math.si
 // circulation d'une rue: 1 = rue principale, salée et bien dégagée
 const busy=e=>/^rue Principale/.test(e.name)?1:/^(boulevard|rue du Quai|avenue)/.test(e.name)?.7:e.name===VILLAS?.55:.25;
 const mid=e=>{const A=nodes[e.a];return [A.x+e.dx*e.len/2,A.z+e.dz*e.len/2,Math.atan2(e.dx,e.dz)];};
+/* petites cabanes notées pendant le dessin: elles s'ouvrent aussi (portes.js) */
+export const HUTS=[], SHEDS=[]; const hut=(x,z,ry)=>{HUTS.push({x,z,ry});return ry;};
 export function buildTown(scene,renderer){
   const colliders=[], update=[];
   const b={main:new Builder(),side:new Builder(),glow:new Builder()}, at=(x,z,ry)=>{for(const k in b)b[k].at(x,0,z,ry);}, flatB=new Builder();
@@ -176,14 +183,14 @@ export function buildTown(scene,renderer){
     if(D){ const [x,z]=lx(D[0]+D[1],f+.07); civic.push([l.num,x,1.62,z,l.ry]); } if(shopy)return; const clear=(x,z)=>{const [X,Z]=lx(x,z);return nearest(X,Z).d>10&&!inKids(X,Z,3)&&!inLake(X,Z,4)&&X<nodes[id(4,1)].x+72&&!lots.some(o=>o!==l&&!o.gone&&Math.hypot(o.x-X,o.z-Z)<12.5)&&Math.hypot(X-PARK.x,Z-PARK.z)>52&&!(Math.abs(localTo(UNI,X,Z)[0])<46&&Math.abs(localTo(UNI,X,Z)[1])<34)&&!(Math.abs(localTo(RINK,X,Z)[0])<30&&Math.abs(localTo(RINK,X,Z)[1])<20)&&!DEALER.has(...localTo(AUTO,X,Z))&&!IGA.has(...inFood(X,Z));};
     if(!l.chic&&q()<.3&&clear(k*9.9,-2)){ hedge(b,k*9.9,-3,k*9.9,8.4,1.3+q()*.9); wall(k*9.9,-3,k*9.9,8.4,.45); }
     const bx=l.chic?14:9.6,z0=-f+.4,z1=-f-(l.chic?12:9.5); if(q()<.34&&clear(bx,z1)&&clear(-bx,z1)&&clear(bx,-f-3)&&clear(-bx,-f-3)){ const col=[0x8a7c6c,0x9c8a72,0x6d6258,0xa39c92][Math.floor(q()*4)]; for(const [a,c,e,g] of [[-bx,z0,-bx,z1],[-bx,z1,bx,z1],[bx,z1,bx,z0]])for(const o of fence(b,a,c,e,g,1.65,col)) hold(obb(o.x,o.z,.1,o.hz,o.ry),o); }
-    if(q()<.36&&clear(k*5.6,-f-7)){ shed(b,k*5.6,-f-6.6,q()<.5?0:Math.PI/2*k,calmDown(sp.wall,.6,.85),sp.roof); const [x,z]=lx(k*5.6,-f-6.6); obb(x,z,1.6,1.6,l.ry); }
+    if(q()<.36&&clear(k*5.6,-f-7)){ const sa=q()<.5?0:Math.PI/2*k; shed(b,k*5.6,-f-6.6,sa,calmDown(sp.wall,.6,.85),sp.roof); const [x,z]=lx(k*5.6,-f-6.6); obb(x,z,1.6,1.6,l.ry); SHEDS.push({x,z,ry:l.ry+sa}); }
     if(!L&&!l.chic&&q()<.3){ const a=-1.7,c=4.9; shelter(b,dx,a,c); for(const s of [1,-1]) wall(dx+s*1.68,a,dx+s*1.68,c,.08); }
     if(q()<.2){ const s=l.chic?-1:-l.drive; for(const o of bins(b,(l.chic?6:dx)+s*2.35,9.4,q()*.4-.2,q()<.6?2:1)) hold(round(o.x,o.z,.36),o); } };
   const plant=(l,L,look)=>{ at(l.x,l.z,l.ry); let sp=L||look;
     if(!sp){ const st=l.shop?'shop':l.name==='rue Principale'?pick(['plex','plex','cottage','canadienne']):pick(['bungalow','bungalow','cottage','canadienne']);
       sp={style:st,wall:st==='plex'?pick([0x9c4a3c,0xb27657,0x8a5148,0xc7a27a]):pick([0xf0ece2,0xd8c3a5,0x8fa9c4,0xb9c4a6,0xd99a7c,0xe3cf8a,0xa8adba,0xc9736a]),roof:pick([0x4a4f5c,0x7a3b32,0x3f6f7f,0x55584f,0xb14a3c,0x37424e]),trim:pick([0xffffff,0xfaf3e6,0xffffff,0x44586a])}; }
     if(!L&&sp.style==='plex'&&/^rue Principale$/.test(l.name)) sp={...sp,style:'commerce'};
-    l.style=sp.style; const key=(l.num*7919+Math.round(l.x*3)*31+Math.round(l.z*3))|0; house(b,sp,key); l.mast=sp.mast; const [w,d]=DIM[sp.style]; obb(l.x,l.z,w/2+.1,d/2+.8,l.ry);
+    l.style=sp.style; l.sp=sp; const key=(l.num*7919+Math.round(l.x*3)*31+Math.round(l.z*3))|0; house(b,sp,key); l.mast=sp.mast; const [w,d]=DIM[sp.style]; obb(l.x,l.z,w/2+.1,d/2+.8,l.ry);
     const m=b.main, lx=(x,z)=>[l.x+x*Math.cos(l.ry)+z*Math.sin(l.ry),l.z-x*Math.sin(l.ry)+z*Math.cos(l.ry)], tree=(f,x,z,s)=>{const q=inKids(...lx(x,z),1.5)&&undo();f(m,x,z,s);if(q)q();}; flatB.at(l.x,0,l.z,l.ry);
     const dx=l.chic?6:l.drive*(w/2+2.2), way=l.chic?[-1.2,12.6,.9,3.4]:[0,9,.7,(9-d/2+3.5)/2], alley=l.chic?[6,10.7,2.2,5.5]:[dx,5.6,1.8,7.5]; flatB.as(MAT.asphalt).box(alley[0],.02,alley[1],alley[2]*2,.07,alley[3]*2,0x66676c);
     flatB.as(MAT.concrete).box(way[0],.02,way[1],way[2]*2,.07,way[3]*2,0xa7a39c); flatB.as(); if(!l.gone) l.paths=[[...lx(alley[0],alley[1]),alley[2],alley[3]],[...lx(way[0],way[1]),way[2],way[3]]];
@@ -195,7 +202,7 @@ export function buildTown(scene,renderer){
     if(R()<.16&&!l.chic) { const x=-l.drive*3.4; m.add(G.ball,x,.5,8,1.2,1.1,1.2,SNOW); m.add(G.ball,x,1.35,8,.85,.8,.85,SNOW); m.add(G.ball,x,1.95,8,.55,.55,.55,SNOW); m.add(G.cone,x,1.95,8.4,.1,.4,.1,0xf08a2c,0,Math.PI/2); m.box(x,1.62,8,.62,.13,.62,0xc0392f); m.add(G.cyl,x,2.35,8,.45,.4,.45,0x2f3340); }
     if(!l.gone&&!(l.late&&!L)) yard(l,L,sp,dx,lx,m,key);
     if(L){ const f=l.chic?11.4:7.9,a=l.ry-.5*l.drive; ads.push([L,l.x-l.nx*f-l.nz*-l.drive*3.6,l.z-l.nz*f-l.nx*l.drive*3.6,a]); }
-    if(!l.gone&&(l.shop||l.style==='commerce')){ const big=l.style==='commerce',o=DIM[l.style][1]/2+.2; extra.push([big?STORES[stores++%STORES.length]:l.shop,l.x-l.nx*o,sp.signY,l.z-l.nz*o,l.ry,big?8.4:7,.86,big?['#23364f','#5b2a22','#2f4638','#2b2d33'][stores%4]:'#7a2f2a']); }
+    if(!l.gone&&(l.shop||l.style==='commerce')){ const big=l.style==='commerce',o=DIM[l.style][1]/2+.2; l.store=big?STORES[stores++%STORES.length]:l.shop; extra.push([l.store,l.x-l.nx*o,sp.signY,l.z-l.nz*o,l.ry,big?8.4:7,.86,big?['#23364f','#5b2a22','#2f4638','#2b2d33'][stores%4]:'#7a2f2a']); }
   };
   for(const l of lots.slice(0,OLDL)){ const erase=(l.gone||l.late)&&undo(); plant(l,l.late?null:l.listing); if(erase){erase();l.style='';} if(l.late){dice=second;plant(l,l.listing);dice=first;} }
   // poteaux, fils, arrêts et bornes-fontaines
@@ -218,20 +225,20 @@ export function buildTown(scene,renderer){
   obb(rk.x,rk.z,8.3,15.3,rk.ry); at(0,0,0);
   // rivière, cabanes de pêche, forêt, montagnes
   const river=nodes[id(4,1)].x+88; flatB.at(); flatB.box(river+45,.03,0,110,.08,1500,0xc5dcf1); for(let i=0;i<50;i++) flatB.add(G.rock,river+rr(-5,95),.02,rr(-300,300),rr(6,26),.2,rr(4,14),0xe4eefb,R()*3);
-  for(let i=0;i<14;i++){const x=river+rr(6,70),z=rr(-190,190),c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,rr(-.6,.6)); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
+  for(let i=0;i<14;i++){const x=river+rr(6,70),z=rr(-190,190),c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
   const near0=(x,z)=>Math.min(...edges.slice(0,OLDE).map(e=>project(x,z,e).d)), old=lots.slice(0,OLDL), late=lots.slice(OLDL);
   for(let i=0,n=0;n<520&&i<6000;i++){ const x=rr(-430,river-6),z=rr(-330,330); if(near0(x,z)<14||old.some(l=>Math.hypot(l.x-x,l.z-z)<15)||Math.hypot(x-PARK.x,z-PARK.z)<37||Math.hypot(x-RINK.x,z-RINK.z)<31) continue; const inside=Math.abs(x)<250&&Math.abs(z)<170; if(inside&&R()<.72) continue; const dx=x-UNI.x,dz=z-UNI.z,c=Math.cos(UNI.ry),q=Math.sin(UNI.ry),ax=x-AUTO.x,az=z-AUTO.z,ac=Math.cos(AUTO.ry),as=Math.sin(AUTO.ry),erase=(CAMPUS.has(dx*c-dz*q,dx*q+dz*c)||DEALER.has(ax*ac-az*as,ax*as+az*ac)||IGA.has(...inFood(x,z))||nearest(x,z).d<12||inKids(x,z,3)||late.some(l=>Math.hypot(l.x-x,l.z-z)<(l.chic?20:15)))&&undo(); const s=rr(1.1,2.4); (R()<.8?spruce:maple)(b.main,x,z,s); round(x,z,.5); n++; if(erase)erase(); }
   for(let i=0;i<160;i++){ const x=river+rr(104,190),z=rr(-420,420),erase=Math.abs(z)<215&&undo(); spruce(b.main,x,z,rr(1.6,3)); if(erase)erase(); } // la montagne de ski prend cette place
   // lac gelé et ses cabanes, puis la forêt de l'agrandissement
   dice=second; flatB.at(); flatB.add(TUB,LAKE.x,.03,LAKE.z,LAKE.rx*2,.08,LAKE.rz*2,0xc5dcf1); for(let i=0;i<22;i++){const a=R()*6.3,q=Math.sqrt(R())*.8; flatB.add(G.rock,LAKE.x+Math.sin(a)*q*LAKE.rx,.05,LAKE.z+Math.cos(a)*q*LAKE.rz,rr(4,14),.12,rr(3,9),0xe4eefb,R()*3);}
-  for(let i=0;i<8;i++){const a=i/8*6.28+.3,q=rr(.35,.7),x=LAKE.x+Math.sin(a)*q*LAKE.rx,z=LAKE.z+Math.cos(a)*q*LAKE.rz,c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,rr(-.6,.6)); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
+  for(let i=0;i<8;i++){const a=i/8*6.28+.3,q=rr(.35,.7),x=LAKE.x+Math.sin(a)*q*LAKE.rx,z=LAKE.z+Math.cos(a)*q*LAKE.rz,c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
   for(let i=0,n=0;n<950&&i<14000;i++){ const x=rr(-930,river-8),z=rr(-600,600); if(Math.abs(x)<430&&Math.abs(z)<240||inLake(x,z,7))continue; const far=x<WORLD.edge.x0||Math.abs(z)>470; if(!far&&R()<.6)continue; if(nearest(x,z).d<13||lots.some(l=>!l.gone&&Math.hypot(l.x-x,l.z-z)<(l.chic?20:15.5)))continue; const er=inKids(x,z,3)&&undo(); (R()<.8?spruce:maple)(b.main,x,z,rr(1.2,far?3:2.4)); round(x,z,.5); n++; if(er)er(); if(b.main.p.length>4e6)lay(); }
   // montagnes boisées autour du village; on laisse libres la montagne de ski et la vallée de la rivière
   for(let i=0;i<54;i++)for(let k=0;k<4;k++)R(); mountains(scene,-215,0,height);
   // écoles, garderies et parcs, avec leur propre tirage au sort
   dice=rng(515); const kids=buildKids(scene,b,flatB,KIDS,{win,door,roofX,spruce,maple,parked,obb,round});
   // ferme du rang du Verger et animalerie de la rue Principale
-  dice=rng(616); const farm=buildFarm(scene,b,flatB,FARM,{win,door,roofX,obb,round}), pets=buildPetShop(scene,b,flatB,PETSHOP,{win,obb,round});
+  dice=rng(616); const farm=buildFarm(scene,b,flatB,FARM,{win,door,roofX,obb,round}), pets=buildPetShop(scene,b,flatB,PETSHOP,{win,obb,round}); dice=rng(717); const serv=buildServices(scene,b,flatB,SERVICES,{win,obb,round});
   dice=first; lay();
 
   // chemin de l'aéroport: on enlève les arbres qui le bouchent
@@ -241,7 +248,7 @@ export function buildTown(scene,renderer){
   // panneaux de rue et enseignes
   const boards={}, boardOf=(txt,w,h,bg)=>{ const key=[txt,w,h,bg].join(); if(boards[key])return boards[key]; const W0=w<3?512:1024,t=canvasTex(W0,Math.round(W0*h/w),(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle='#fff';g.lineWidth=H*.05;g.strokeRect(H*.09,H*.09,W-H*.18,H*.82);g.fillStyle='#fff';g.font=`800 ${H*.5}px Overpass,Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H*.54,W-H*.6);}); return boards[key]=new THREE.MeshStandardMaterial({roughness:.6,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25}); };
   const sign=(txt,x,y,z,ry,w,h,bg='#0b4ea2')=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.06),boardOf(txt,w,h,bg)); m.position.set(x,y,z); m.rotation.y=ry; scene.add(m); return m; };
-  for(const s of extra) sign(...s); for(const s of [...kids.signs,...farm.signs,...pets.signs]) sign(...s);
+  for(const s of extra) sign(...s); for(const s of [...kids.signs,...farm.signs,...pets.signs,...serv.signs]) sign(...s);
   const posts=new Builder(); const plates=[]; nodes.forEach((n,k)=>{ const i=k%COLS,j=Math.floor(k/COLS),x=n.x+7.6,z=n.z+7.6, here=edges.filter(e=>e.a===k||e.b===k), across=k<COLS*ROWS?ROWN[j]:here.find(e=>Math.abs(e.dx)>Math.abs(e.dz))?.name, down=k<COLS*ROWS?COLN[i]:here.find(e=>Math.abs(e.dx)<=Math.abs(e.dz))?.name;
     const o=hold(round(x,z,.25),thing('nom',x,z,0,.1,3.45,.1,[[-.06,0,-.06],[.06,0,.06],[.06,0,-.06],[-.06,0,.06],[0,3.45,0],[-1.4,3.25,0],[1.4,3.25,0],[0,2.7,-1.4],[0,2.7,1.4]])); o.plates=[]; posts.tag(o).box(x,1.7,z,.12,3.4,.12,0x8b93a3).tag(); if(across) o.plates.push(sign(across,x,3.25,z,0,2.9,.46)); if(down) o.plates.push(sign(down,x,2.7,z,Math.PI/2,2.9,.46)); plates.push(...o.plates); }); chunks.push(...tiles(scene,posts,vc));
   { const n=nodes[key[[-4,3]]]; sign(`Bienvenue à ${TOWN}`,n.x+15,2.6,n.z+10,.5,7,1.7); }
@@ -276,7 +283,7 @@ export function buildTown(scene,renderer){
   for(const e of edges) if(e.walk){ const [x,z,ry]=mid(e); for(const q of [1,-1]) snow.rect(x+Math.cos(ry)*7.3*q,z-Math.sin(ry)*7.3*q,ry,.62,e.len/2-8.5,.02); }
   for(const l of lots) if(!l.gone&&DIM[l.style]){ const [w,d]=DIM[l.style]; snow.shade(l.x,l.z,l.ry,w/2,d/2,.95,2.4); } for(const t of TREES) if(t.k<3) snow.spot(t.x,t.z,t.s*.24,.75);
   for(const l of lots) if(!l.gone) for(const [x,z,hw,hd] of l.paths) snow.rect(x,z,l.ry,hw,hd,(l.num>>1)%3?.013:.05);
-  snow.rect(rk.x,rk.z,rk.ry,8.6,15.6,0); snow.rect(ch.x,ch.z,ch.ry,6,17,0); snow.rect(RINK.x,RINK.z,RINK.ry,20.5,13,0); snow.rect(river+60,0,0,70,520,0); snow.ellipse(LAKE.x,LAKE.z,LAKE.rx,LAKE.rz); for(const P of SITES){const c=Math.cos(P.ry),s=Math.sin(P.ry),z0=(P.z0??-31)+1,m=(z0+22)/2;snow.rect(P.x+m*s,P.z+m*c,P.ry,P.hw,(22-z0)/2,.07);} for(const g of [kids,farm,pets]){ for(const k of g.clear) snow.rect(...k); for(const k of g.mounds) snow.bank(...k); }
+  snow.rect(rk.x,rk.z,rk.ry,8.6,15.6,0); snow.rect(ch.x,ch.z,ch.ry,6,17,0); snow.rect(RINK.x,RINK.z,RINK.ry,20.5,13,0); snow.rect(river+60,0,0,70,520,0); snow.ellipse(LAKE.x,LAKE.z,LAKE.rx,LAKE.rz); for(const P of SITES){const c=Math.cos(P.ry),s=Math.sin(P.ry),z0=(P.z0??-31)+1,m=(z0+22)/2;snow.rect(P.x+m*s,P.z+m*c,P.ry,P.hw,(22-z0)/2,.07);} for(const g of [kids,farm,pets,serv]){ for(const k of g.clear) snow.rect(...k); for(const k of g.mounds) snow.bank(...k); }
   scene.updateMatrixWorld(true); scene.traverse(o=>{ if(o.isMesh&&o.material===vc&&!o.castShadow&&o.receiveShadow) snow.paved(o); }); snow.done();
 
   // fumée des cheminées
@@ -288,7 +295,7 @@ export function buildTown(scene,renderer){
   const more=[], eye={x:0,z:0}, focus=(x,z,far=640)=>{ snow.center(x,z); woods.far=far; woods.update(x,z); ski.woods.update(x,z); eye.x=x; eye.z=z; for(const w of more)w.update(x,z); for(const m of chunks){const c=m.geometry.boundingSphere; m.visible=Math.hypot(c.center.x-x,c.center.z-z)-c.radius<far;} for(const m of plates) if(m.parent===scene) m.visible=Math.hypot(m.position.x-x,m.position.z-z)<130; };
   update.push(t=>{for(const q of sm){ if(!(q.p.visible=Math.abs(q.x-eye.x)<170&&Math.abs(q.z-eye.z)<170))continue; const f=(t*.11+q.o)%1; q.p.position.set(q.x+f*f*5*q.k,q.y+f*6*q.k,q.z+f*1.5); const s=(.5+f*3)*(f>.75?(1-f)*4:1)*q.k; q.p.scale.set(s,s,1);}});
   numbers(scene,civic); { const drops=[]; for(const l of lots){ if(l.gone||!l.mast)continue; let q=null,m=34; for(const p of line.list){ if(p.e!==l.e)continue; const d=Math.hypot(p.x-l.x,p.z-l.z); if(d<m){m=d;q=p;} } if(q){ const c=Math.cos(l.ry),s=Math.sin(l.ry),[x,y,z]=l.mast; drops.push([[q.x,q.h-1.3,q.z],[l.x+x*c+z*s,y,l.z-x*s+z*c],q.o]); } } wires(scene,line,nodes,drops); }
-  const cars=buildParked(scene,PARKED), woods=forest(scene,renderer,TREES); update.push(breeze);
+  PARKED.push(...serv.park); const cars=buildParked(scene,PARKED), woods=forest(scene,renderer,TREES); update.push(breeze);
   AR.b=nodes.length; nodes.push({x:AR.x,z:AR.z}); edges.push(AR); AIR.stop=project(AR.x+14,AR.z,AR); AIR.e=AR;
   return {kit,lights,boards,airport,chunks,more,woods,colliders,update,sun,rink,campus,dealer,garage,iga,ski,sky,cars,snow,focus,pond,kids,farm};
 }

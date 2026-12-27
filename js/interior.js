@@ -3,6 +3,8 @@ import { Builder, rng, canvasTex, SUN } from './build.js';
 import { discoUniforms, ledMat, makeBall } from './disco.js';
 import { H, homeMat, field, solve, apply, backdrop } from './home.js';
 import { NIGHT } from './matter.js';
+import { stamp } from './gens.js';
+import { host } from './portes.js';
 import { kit, front, sofa, armchair, coffee, tv, stove, hearth, floorLamp, kitchen, island, pendant, chair, dining, chandelier, bed, nightstand, dresser, tub, vanity, toilet, towels, desk, deskChair, bookcase, entryBench, boots, curtains, blind, heater, plug, door, plant, stool } from './furniture.js';
 
 export const ROOM = {salon:'Salon',cuisine:'Cuisine',sam:'Salle à manger',chambre:'Chambre',sdb:'Salle de bain',bureau:'Bureau',entree:'Entrée',escalier:'Escalier',soussol:'Sous-sol'};
@@ -248,7 +250,10 @@ export function buildHouse(L,photos,outside){ mats();
         if(r.t==='escalier'){ if(l.up)stairs(r.x0,r.x1,d,-1,0); else if(hasUp){stairs(r.x0,r.x0+w/2,d,1,1);stairs(r.x0+w/2,r.x1,d,-1,iBase);} else stairs(r.x0,r.x1,d,-1,iBase); lampAt(i,X(w/2),2.3,Z(m),.5); }
         if(r.t==='entree')acts.push({x:mid(r),z:r.z1-.5,r:1.6,dz:1,type:'exit',text:'Sortir de la maison'});
         if(r.t!=='escalier')hang(r.label,tx+dir*pz,right,(r.z0+r.z1)/2,d-.7,r.t==='chambre'?1.92:1.78,r.t==='sdb'?.9:1.42,seed+Math.round(r.x0*7)+li);
-      } }
+      }
+      // une maison habitée: quelqu'un est debout au salon ou à la cuisine, là où il reste de la place
+      if(L.libre&&li===0){ const P=host(seed),spot=(r,R)=>{ let best=null,m=-1; for(let x=r.x0+.55;x<r.x1-.5;x+=.2)for(let z=r.z0+.55;z<r.z1-.5;z+=.2){ let q=Math.min(x-r.x0,r.x1-x,z-r.z0,r.z1-z); for(const c of col)q=Math.min(q,Math.hypot(Math.max(c[0]-x,0,x-c[1]),Math.max(c[2]-z,0,z-c[3]))); if(q>R&&Math.min(q,.9)>m){m=Math.min(q,.9);best=[x,z];} } return best; };
+        for(const r of [F,B].flat().filter(r=>/salon|cuisine|sam/.test(r.t)).sort((a,b)=>(a.t==='salon'?0:1)-(b.t==='salon'?0:1))){ const q=spot(r,.42); if(!q)continue; const [x,z]=q,en=F.find(r=>r.t==='entree'),ry=Math.atan2(mid(en)-x,D-.8-z); K.turn(x,0,z,ry,()=>stamp(b,b,{mats:[H.linen,H.sheet],hat:0xffffff,...P.look})); solid(x-.24,x+.24,z-.24,z+.24); let n=0; acts.push({x,z,r:2.1,look:1,type:'dire',text:`Parler à ${P.name}`,run:say=>say(P.says[n++%P.says.length])}); break; } } }
 
   });
   const back=backdrop(W0,D); scene.add(back); let lvl=0,want=0,k=0;
