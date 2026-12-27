@@ -18,7 +18,7 @@ kbd{display:inline-block;font:700 13px/1 Overpass,Arial;border:1.5px solid curre
 nav{top:58px;left:0;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100% - 200px)}nav button:not(.go){border-color:transparent}nav button[aria-pressed=true]{background:var(--red);color:#fff}
 #map{top:0;right:0;width:184px;height:184px;border-radius:50%;border:5px solid #fff;cursor:pointer;background:var(--snow)}
 #speed{right:0;bottom:0;background:#fff;border-radius:9px;padding:9px 15px 6px;font-weight:700}#speed b{font-size:32px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-#gps{top:0;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;background:var(--deep);color:#fff;border-radius:9px;padding:9px 9px 9px 15px;max-width:min(600px,calc(100% - 620px));min-width:330px}#gps div{flex:1;line-height:1.25}#gps span{display:block;font-size:14.5px}#gps button{background:transparent;color:#fff;border-color:#ffffff80;padding-inline:11px}
+#gps{top:0;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;background:var(--deep);color:#fff;border-radius:9px;padding:5px 6px 5px 15px;max-width:min(600px,calc(100% - 620px));min-width:330px}#gps div{flex:1;line-height:1.25}#gps span{display:block;font-size:14.5px}#gps button{background:transparent;color:#fff;border-color:#ffffff80;padding-inline:11px}
 #gpsi{width:30px;height:30px;flex:none;background:#fff;clip-path:polygon(50% 0,95% 48%,64% 48%,64% 100%,36% 100%,36% 48%,5% 48%)}#gpsi[data-d=left]{transform:rotate(-90deg)}#gpsi[data-d=right]{transform:rotate(90deg)}#gpsi[data-d=back]{transform:rotate(180deg)}#gpsi[data-d=stop]{clip-path:circle(46%);background:#ff6a5f}
 #card{left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);display:grid;grid-template-columns:200px 1fr;background:#fff;border-radius:12px;overflow:hidden;border:4px solid var(--red)}#card img{width:100%;height:100%;object-fit:cover}#card>div{padding:13px 16px;display:grid;gap:3px;align-content:center}#card .row{margin-top:8px}#card p{font-size:15.5px;line-height:1.3}
 #prompt{left:50%;bottom:22px;transform:translateX(-50%);font-size:18px}#dot{display:none;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #14264a99}
@@ -96,7 +96,17 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 #bup,#bdown,#bland{display:none}[data-mode=vol] #bland{display:block}[data-mode=vol] #speed{display:block!important}[data-mode=vol] :is(#bcar,#bdrift,#bski,#blist,#gps,#card,#bhop,#bthrow,#prompt,#dot,#money){display:none!important}[data-mode=vol] #toast{top:112px}[data-mode=vol] #speed{bottom:0}
 @media(pointer:coarse){[data-mode=vol] :is(#bup,#bdown){display:block;position:absolute;right:0;min-height:60px;min-width:122px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}#bup{bottom:138px}#bdown{bottom:66px}}
 @media(max-width:1100px){#vol{top:112px;left:0;transform:none}#vtip{top:170px;left:0;transform:none}[data-mode=vol] #toast{top:224px}}@media(max-width:700px){#vol{gap:9px;padding:8px 10px 6px;font-size:13.5px}#vol b{font-size:15.5px}#vol .gaz{width:54px}#vol span{gap:5px}[data-mode=vol] #speed{bottom:auto;top:166px}#vtip{top:166px;max-width:calc(100% - 116px);white-space:normal;padding:8px 12px 6px;line-height:1.25}[data-mode=vol] #toast{top:228px}[data-mode=drive][data-foot] #prompt{bottom:192px}}
-:is([data-mode=shop],[data-mode=place],[data-mode=garage],[data-mode=iga]) #bnuit{display:none}
+:is([data-mode=shop],[data-mode=place],[data-mode=garage],[data-mode=iga]) :is(#bnuit,#bsais){display:none}
 
 @media(max-width:700px){#hock{top:152px}[data-ice] #toast{top:204px}}
 @media(max-width:700px){#gps{top:202px}#hud:has(#gps:not([hidden])) #toast{top:284px}}
+
+/* cinéma */
+#cine{width:min(620px,calc(100vw - 24px))}.films{display:grid;grid-template-columns:1fr 1fr;gap:12px}#cbon,#cvid{display:grid;align-content:start;gap:6px;text-align:left;padding:16px;min-height:112px;border:2px solid var(--blue);border-radius:10px;background:#fff;color:var(--blue);cursor:pointer;font:700 16px/1.3 Overpass,Arial,sans-serif}.films b{font-size:20px;font-weight:900}.films span{font-weight:500;color:var(--deep);overflow-wrap:anywhere}#cbon[aria-pressed=true],#cvid.on{background:var(--ice);box-shadow:inset 0 0 0 2px var(--blue)}#cvid input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#cvid:focus-within{outline:3px solid #ffd23f}#cine .row{align-items:center}#cine .vol{display:flex;align-items:center;gap:10px;font-weight:700}#cvol{padding:0;border:0;min-height:44px;width:140px;accent-color:var(--blue)}#cinem:empty{display:none}#cine .small{margin:12px 0}
+@media(max-width:560px){.films{grid-template-columns:1fr}#cbon,#cvid{min-height:0}}
+
+/* maisons achetées */
+.buy{background:#1b7a46!important;border-color:#1b7a46!important;color:#fff!important}#card.mine{border-color:#1b7a46}#card.mine #cprice,article.mine h3{color:#1b7a46}article.mine img{box-shadow:0 0 0 4px #1b7a46}#sheet.mine header{background:#1b7a46}#smsg{font-weight:700;margin-top:10px}#smsg:empty{display:none}
+#card .row{gap:6px}#card .row button{padding-inline:11px;font-size:15.5px}
+@media(max-width:700px){#card .row button{padding-inline:10px;font-size:14.5px}[data-mode=drive][data-foot] #hud:has(#card:not([hidden])) #bthrow{bottom:252px}[data-mode=drive][data-foot] #hud:has(#card:not([hidden])) #bhop{bottom:318px}}
+dialog header .x{flex:none}

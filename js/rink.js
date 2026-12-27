@@ -54,7 +54,7 @@ export function buildRink(scene,pos,{vc,sign,roofX,door,siding,parked,obb,round}
 
   const api=stage(g,ICE,TEAMS,fans); Object.assign(api,{group:g,score:st,world:W}); let sec=-1,sum=-1;
   const base=api.tick; api.tick=t=>{ base(t); const m=api.st,n=m.score[0]*100+m.score[1]; if(Math.ceil(m.clock)!==sec||n!==sum){sec=Math.ceil(m.clock);sum=n;st.score=m.score;st.clock=m.clock;st.period=m.period;st.match=api.game.active;draw();} lamps.forEach((l,i)=>l.material.color.setHex(api.game.flash>0&&i===api.game.side?0xff3b30:0x5a1512)); };
-  api.cabin={u:cab*(HW+5.6),v:3.2,ry:-cab*.25}; return api;
+  api.iceMat=ice.material; api.cabin={u:cab*(HW+5.6),v:3.2,ry:-cab*.25}; return api;
 }
 /* Met une partie en scène: joueurs, rondelle, et la personne vue de dos quand elle joue. */
 function stage(g,ice,teams,fans=[]){

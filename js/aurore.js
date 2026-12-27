@@ -1,21 +1,22 @@
+import { placer, autoDe } from './patrouille.js';
 import * as THREE from 'three';
 import { Builder, G, canvasTex, rng, tiles } from './build.js';
 import { MAT, townMat, skyEnv, nightly } from './matter.js';
 import { forest, hillMat } from './nature.js';
-import { AIRPORTS, PORT, SEA, height, valley } from './relief.js';
+import { AIRPORTS, PORT, ROUTE, SEA, routeU, socle, valley } from './relief.js';
 import { buildAirport } from './aeroport.js';
 import { buildParked } from './parked.js';
 /* Port-Aurore: la grande ville au bout du vol. Tours, vieux quartier de pierre, port, phare, grande roue et hôtel-château. Construite seulement quand on décolle. */
-const {PI,sin,cos,abs,min,max,floor,round:rd}=Math;
+const {hypot,PI,sin,cos,abs,min,max,floor,round:rd}=Math;
 export const ROWS=['quai des Aurores','rue du Phare','rue des Baleiniers','boulevard Polaire','avenue de l’Aéroport','rue du Marché','rue des Étoiles','rue de la Boussole'], COLS=['rue de la Marée','rue Bougainville','avenue des Tours','boulevard Boréal','rue du Théâtre','rue des Capitaines','chemin du Cap'];
 const nx=i=>PORT.x0+i*PORT.DX, nz=j=>PORT.z0+j*PORT.DZ;
 export const BLD=[]; // chaque immeuble: centre, largeur, profondeur, étages, enseigne
 /* rues ajoutées au réseau: rend les numéros des nouveaux carrefours */
 export function portRoads(nodes,edges){ const base=nodes.length,id=(i,j)=>base+j*PORT.NI+i, add=(a,b,name,n)=>{const A=nodes[a],B=nodes[b],len=Math.hypot(B.x-A.x,B.z-A.z);edges.push({a,b,name,base:n,len,dx:(B.x-A.x)/len,dz:(B.z-A.z)/len,port:1,walk:6.6});};
   for(let j=0;j<PORT.NJ;j++)for(let i=0;i<PORT.NI;i++)nodes.push({x:nx(i),z:nz(j)}); const from=edges.length; for(let j=0;j<PORT.NJ;j++)for(let i=0;i<PORT.NI-1;i++)add(id(i,j),id(i+1,j),ROWS[j],i*100+100); for(let i=0;i<PORT.NI;i++)for(let j=0;j<PORT.NJ-1;j++)add(id(i,j),id(i,j+1),COLS[i],j*100+100);
-  const A=AIRPORTS[1],n=nodes.length; nodes.push({x:A.x+288,z:A.z}); nodes.push({x:nx(0)-42,z:A.z}); const gate=edges.length; add(n,n+1,'avenue de l’Aéroport',10); add(n+1,id(0,4),'avenue de l’Aéroport',40); add(n+1,id(0,5),'bretelle du Marché',10); for(const e of edges.slice(gate))e.quiet=1; return {from,base,gate:edges[gate]}; }
+  const A=AIRPORTS[1],n=nodes.length; nodes.push({x:A.x+288,z:A.z}); nodes.push({x:nx(0)-42,z:A.z}); const gate=edges.length; add(n,n+1,'avenue de l’Aéroport',10); add(n+1,id(0,4),'avenue de l’Aéroport',40); add(n+1,id(0,5),'bretelle du Marché',10); if(ROUTE.end>=0)add(ROUTE.end,id(0,7),COLS[0],1); for(const e of edges.slice(gate))e.quiet=1; return {from,base,gate:edges[gate]}; }
 export function buildRegion(scene){ // le pays entre les deux villes, vu du ciel
-  const x0=-5200,x1=3800,z0=-9600,z1=3600,S=60,nX=rd((x1-x0)/S),nZ=rd((z1-z0)/S),P=new Float32Array((nX+1)*(nZ+1)*3),I=[]; let k=0; for(let j=0;j<=nZ;j++)for(let i=0;i<=nX;i++){ const x=x0+i*S,z=z0+j*S; let h=height(x,z); const u=(x+215)/1880,v=z/1770,q=Math.hypot(u,v); if(q<1)h-=60*min(1,(1-q)*9); P[k++]=x;P[k++]=h;P[k++]=z; } // sous l'anneau de montagnes, on s'efface
+  const x0=-5200,x1=3800,z0=-9600,z1=3600,S=60,nX=rd((x1-x0)/S),nZ=rd((z1-z0)/S),P=new Float32Array((nX+1)*(nZ+1)*3),I=[]; let k=0; for(let j=0;j<=nZ;j++)for(let i=0;i<=nX;i++){ const x=x0+i*S,z=z0+j*S; let h=socle(x,z); const u=(x+215)/1880,v=z/1770,q=Math.hypot(u,v); if(q<1)h-=60*min(1,(1-q)*9); P[k++]=x;P[k++]=h;P[k++]=z; } // sous l'anneau de montagnes, on s'efface
   for(let j=0;j<nZ;j++)for(let i=0;i<nX;i++){const a=j*(nX+1)+i,b=a+1,c=a+nX+1,d=c+1;I.push(a,c,b,b,c,d);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); const land=new THREE.Mesh(g,hillMat()); land.frustumCulled=false; land.userData.soft=1; land.renderOrder=-5; scene.add(land);
   const water=canvasTex(512,512,(g,w)=>{ g.fillStyle='#24465e';g.fillRect(0,0,w,w); const R=rng(5); for(let i=0;i<900;i++){g.fillStyle=`rgba(${R()<.5?'150,190,210':'10,30,48'},${.05+R()*.10})`;g.beginPath();g.ellipse(R()*w,R()*w,6+R()*34,1+R()*3,0,0,7);g.fill();} }); water.wrapS=water.wrapT=THREE.RepeatWrapping; water.repeat.set(160,60);
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(20000,7500).rotateX(-PI/2),new THREE.MeshStandardMaterial({map:water,roughness:.42,metalness:0,envMap:skyEnv(),envMapIntensity:.7})); sea.position.set(-900,SEA,-5722-3750); sea.userData.soft=1; sea.receiveShadow=true; scene.add(sea); return {land,sea}; }
@@ -58,6 +59,7 @@ export function buildPort(scene,renderer,{nodes,edges,from,vc,glowMat,street,sig
     else { // immeubles mitoyens autour d'une cour
       const run=(ax,az,len,ry)=>{ let u=-len/2; while(u<len/2-9){ const w=min(rr(13,22),len/2-u),n=floor(rr(3,old?6:9)),st=pick(old?['brique','pierre','brique']:['brique','beton','pierre']),d=13,c=u+w/2; const x=ax+cos(ry)*c,z=az-sin(ry)*c; tower(x,z,w-.1,d,n,st,ry); if(R()<.75)sign(shopName(),x+sin(ry)*(d/2+.42),4.75,z+cos(ry)*(d/2+.42),ry,min(7,w*.55),.6,pick(['#23364f','#5b2a22','#2f4638','#2b2d33','#7a2f2a'])); u+=w; } };
       run(cx,z1-4.6-6.5,W,0); run(cx,z0+4.6+6.5,W,PI); const s=D-30; if(s>16){ run(x1-4.6-6.5,cz,s,PI/2); run(x0+4.6+6.5,cz,s,-PI/2); } for(let k=0;k<4;k++)tree(cx+rr(-12,12),cz+rr(-8,8),rr(.9,1.5)); } }
+  { const mx=PORT.x0+PORT.DX*3,mz=PORT.z0+PORT.DZ*3.5,b=BLD.filter(b=>!b.name&&b.ry===0&&b.d===13).sort((a,c)=>hypot(a.x-mx,a.z-mz)-hypot(c.x-mx,c.z-mz))[0]; b.name='Poste de police de Port-Aurore'; b.police=true; sign('Police',b.x,4.75,b.z+b.d/2+.42,0,min(7,b.w*.55),.8,'#1f3f7a'); }
   for(let k=T.length-1;k>=0;k--)if(T[k].s<.1)T.splice(k,1);
   // ---- port: quai, grues, navires, phare
   { const zq=PORT.shore; m.at(); m.as(MAT.concrete,.5).box(-1100,-2.2,zq+1,1800,4.9,2.4,0x9d9a95).as(MAT.wood); for(const x of [-1010,-900,-790]){ m.box(x,-.1,zq-28,5,.4,58,0x8a6a48); for(let k=0;k<8;k++)for(const s of [-1,1])m.add(G.cyl,x+s*2.2,-1.4,zq-4-k*7,.5,4,.5,0x5f4630); } m.as(); for(let x=-1960;x<-240;x+=14)m.as(MAT.metal).add(G.cyl,x,.6,zq+2.2,.5,1.0,.5,0x23292f).as(); { const c=obb(-1100,zq+.4,900,.4,0); c.top=1; }
@@ -68,8 +70,8 @@ export function buildPort(scene,renderer,{nodes,edges,from,vc,glowMat,street,sig
     const lx=-1230,lz=zq-34; m.as(MAT.stone,.4).add(G.rock,lx,-1,lz,34,8,30,0x7d7870).box(lx+16,-.4,zq-16,6,2.4,36,0x8f8b84).as(MAT.paint); for(let k=0;k<6;k++)m.add(new THREE.CylinderGeometry(.5-.035*(k+1),.5-.035*k,1,20,1,true).toNonIndexed(),lx,5+k*4.2,lz,8,4.2,8,k%2?0xf4f4f1:0xc9302a); m.as(MAT.metal).add(G.cyl,lx,28.4,lz,8,.5,8,0x23292f).add(G.cone,lx,33.6,lz,5.4,2.6,5.4,0xc9302a).as(); for(let k=0;k<8;k++)m.sub(lx+sin(k*PI/4)*2.1,30.4,lz+cos(k*PI/4)*2.1,k*PI/4,M=>M.pane(0,0,0,1.7,3.4,1,.5)); gl.add(G.ball,lx,30.6,lz,2.2,2.2,2.2,0xfff0b8); lights.push({x:lx,y:30.6,z:lz,c:[1,.92,.7],s:7,r:34,k:.5}); for(let x=-1900;x<-260;x+=42)lights.push({x,y:5,z:zq+6,c:[1,.86,.64],s:0,r:16,k:.6}); pole(lx,lz,4.4,36);
     const beam=new THREE.Mesh(new THREE.ConeGeometry(9,120,20,1,true).rotateX(-PI/2).translate(0,0,60),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide,fog:false})); beam.position.set(lx,30.6,lz); beam.userData.soft=1; beam.renderOrder=6; scene.add(beam); ticks.push(t=>{beam.rotation.y=t*.5;}); }
   // forêt autour de la ville et de l'aéroport
-  for(let k=0,n=0;n<900&&k<6000;k++){ const x=rr(-1960,-240),z=rr(-5660,-4480); if(x>-1175&&x<-395&&z<-4935||x>-1640&&x<-1140&&z>-5716&&z<-4640||abs(x+1480)<75)continue; tree(x,z,rr(1.3,3)); n++; }
+  for(let k=0,n=0;n<900&&k<6000;k++){ const x=rr(-1960,-240),z=rr(-5660,-4480); if(x>-1175&&x<-395&&z<-4935||x>-1640&&x<-1140&&z>-5716&&z<-4640||abs(x+1480)<75||abs(routeU(x,z))<29)continue; tree(x,z,rr(1.3,3)); n++; }
   sign('Bienvenue à Port-Aurore',nx(0)-24,3.4,AIRPORTS[1].z+9.5,-PI/2,9,1.7); m.as(MAT.metal).box(nx(0)-24,1.6,AIRPORTS[1].z+6,.16,3.2,.16,0x23292f).box(nx(0)-24,1.6,AIRPORTS[1].z+13,.16,3.2,.16,0x23292f).as();
   const meshes=[...tiles(scene,m,vc,{size:160}),...tiles(scene,flat,street,{size:200,cast:false}),...tiles(scene,gl,glowMat,{size:300,cast:false,receive:false})];
   const air=buildAirport(scene,AIRPORTS[1],{vc,glowMat,street,sign,obb,round,lights,parked:(x,z,h,c)=>CARS.push({m:new THREE.Matrix4().makeRotationY(h).setPosition(x,.03,z),c}),far:true}); ticks.push(air.tick);
-  const woods=forest(scene,renderer,T,{near:70,far:900}), cars=buildParked(scene,CARS); return {meshes:[...meshes,...air.meshes],woods,cars,tick(t){for(const f of ticks)f(t);}}; }
+  const woods=forest(scene,renderer,T,{near:70,far:900}), beats=placer(nodes,edges.filter(e=>e.port),{cars:CARS.map(p=>({x:p.m.elements[12],z:p.m.elements[14]})),space:120,max:14,off:2.95}); CARS.push(...beats.map(autoDe)); const cars=buildParked(scene,CARS); return {beats,meshes:[...meshes,...air.meshes],woods,cars,tick(t){for(const f of ticks)f(t);}}; }

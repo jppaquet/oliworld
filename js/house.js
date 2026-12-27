@@ -21,7 +21,7 @@ function gableSnow(M,W,L,a,top,cov,T,small){ const hw=W/2-.02,ph=own()*6.28,sa=M
 // neige posée à plat (toit plat, dessus de mur): bombée, bords ronds
 export function flatSnow(M,x,y,z,w,d,T=.24,n=0){ const ph=own()*6.28,nu=n||Math.max(4,Math.min(14,Math.round(w/1.4))),nv=n||Math.max(4,Math.min(12,Math.round(d/1.4))); const k=M.mat,s=M.sn,e=M.ex; M.as(MAT.snow).grid(nu,nv,(u,v)=>{const U=warp(u),V=warp(v),X=U*w/2,Z=V*d/2;return [x+X,y+T*Math.sqrt(Math.max(0,(1-U**8)*(1-V**8)))*(1+.15*Math.sin(X*.9+ph)*Math.cos(Z*.8+ph)),z+Z];},SNOW); M.as(k,s,e); }
 // glaçons le long d'un débord, de x0 à x1, plan z
-function icicles(M,x0,x1,y,z,k=1){ const n=Math.round((x1-x0)*k*1.5); M.as(MAT.ice); for(let i=0;i<n;i++){ if(own()<.42)continue; const l=.08+own()**2.2*.62; M.add(G.ice,x0+(i+own())/n*(x1-x0),y,z+oo(-.03,.03),.035+l*.055,l,.035+l*.055,0xdfeaf4); } M.as(); }
+function icicles(M,x0,x1,y,z,k=1){ const n=Math.round((x1-x0)*k*1.5); M.as(MAT.ice).when(32); for(let i=0;i<n;i++){ if(own()<.42)continue; const l=.08+own()**2.2*.62; M.add(G.ice,x0+(i+own())/n*(x1-x0),y,z+oo(-.03,.03),.035+l*.055,l,.035+l*.055,0xdfeaf4); } M.as().when(); }
 
 /* ---------- toits ---------- */
 /* Toit à pignon, faîte le long de x. o: metal (tôle), cov, small (lucarne ou petit toit), trim, gut (gouttière) */

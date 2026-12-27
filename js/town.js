@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { AIRPORTS, height } from './relief.js';
+import { AIRPORTS, ROUTE, socle } from './relief.js';
+import { buildRoute, clearRoute, routeEdges } from './autoroute.js';
 import { buildServices } from './services.js';
 import { people, eye as folkEye } from './gens.js';
 import { buildAirport } from './aeroport.js';
 import { thing, hold } from './physics.js';
 import { buildFarm, buildPetShop } from './ferme.js';
 import { Builder, G, rng, tiles, canvasTex, SUN } from './build.js';
-import { MAT, HAZE, makeSky, skyEnv, townMat } from './matter.js';
+import { MAT, HAZE, makeSky, skyEnv, townMat, veiled } from './matter.js';
 import { LISTINGS, OLD, money, TOWN } from './data.js';
 import { DIM, SNOW, bind, seed, house, roofX, win, door, chimney, flatSnow, calmDown, shelter, hedge, fence, shed, bins } from './house.js';
 import { makeSnow } from './snow.js';
@@ -17,6 +18,7 @@ import { buildCampus, CAMPUS } from './campus.js';
 import { buildSki } from './ski.js';
 import { buildDealer, DEALER } from './dealer.js';
 import { buildGarage, GARAGE } from './garage.js';
+import { placer, autoDe } from './patrouille.js';
 import { buildParked } from './parked.js';
 import { buildIga, IGA } from './iga.js';
 import { buildKids } from './kids.js';
@@ -44,6 +46,8 @@ for(let j=-2;j<=5;j++) for(let i=-4;i<=4;i++) if(key[[i,j]]===undefined&&!(i===-
 { const link=(a,b,name,base)=>{ if(key[a]!==undefined&&key[b]!==undefined)edge(key[a],key[b],name,base); }, FAR={'-2':'chemin des Hauteurs','-1':'rue des Bouleaux',4:'rue des Cardinaux',5:'rang du Verger'}, WEST={'-1':'rue des Pommiers','-2':'chemin du Lac','-3':'rue des Harfangs','-4':'rang Saint-Joseph'};
   for(let j=-2;j<=5;j++) for(let i=-4;i<4;i++){ if(j>=0&&j<ROWS){ if(i<0)link([i+1,j],[i,j],ROWN[j]+' Ouest',(-1-i)*120+100); } else if(j===-2&&i>=0)link([i,j],[i+1,j],VILLAS,i*120+100); else link([i,j],[i+1,j],FAR[j],(i+4)*120+100); }
   for(let i=-4;i<=4;i++) for(let j=-2;j<5;j++){ if(CUT.has(i+','+j))continue; if(i<0)link([i,j],[i,j+1],WEST[i],(j+2)*120+100); else if(j>=ROWS-1)link([i,j],[i,j+1],COLN[i],j*120+100); else if(j<0)link([i,j+1],[i,j],COLN[i]+' Nord',(-1-j)*120+100); } }
+/* Sans glace, le lac et la rivière repoussent: rend le recul à faire, ou rien. */
+export const wet=(o,r)=>{ if(o.z<-900||o.z>900)return; const X=nodes[id(4,1)].x+88-10; if(o.x>X-r)return {x:X-r-o.x,z:0}; const dx=o.x-LAKE.x,dz=o.z-LAKE.z,q=(dx/(LAKE.rx+r))**2+(dz/(LAKE.rz+r))**2; if(q<1){ const k=1/Math.sqrt(Math.max(q,.01))-1; return {x:dx*k||r,z:dz*k}; } };
 export const WORLD={x0:-830,x1:400,z0:-500,z1:500,edge:{x0:-795,x1:nodes[id(4,1)].x+150,z0:-468,z1:499}}, LAKE={...place(-3,1),rx:66,rz:54};
 
 export function project(x,z,e){ const A=nodes[e.a]; const t=Math.max(0,Math.min(e.len,(x-A.x)*e.dx+(z-A.z)*e.dz)); const px=A.x+e.dx*t,pz=A.z+e.dz*t; return {t,x:px,z:pz,d:Math.hypot(x-px,z-pz),e}; }
@@ -111,7 +115,9 @@ export const FARM=site(['ferme','ferme','Ferme des Flocons',74,1,44,{},{z0:-62,h
 // services et commerces: poste de police, hôpital, centre d'achat et boutiques de jouets un peu partout
 const TOYLOOK=[{wall:0xf2c84b,a:0x1f8f8a,trim:0xffffff,sign:'#d92f27',in:0xfdf0c8},{wall:0x7fc4dd,a:0xd92f27,trim:0xffffff,sign:'#14264a',in:0xe3f2f8,fem:1,skin:0xe8b796,hair:0xc9a24a},{wall:0xe88fb0,a:0x7a4fc0,trim:0xffffff,sign:'#5b2f9f',in:0xfce6ee,shirt:0xf7f4ec,skin:0x8d5a3c},{wall:0x8fcf8a,a:0xf0802c,trim:0xffffff,sign:'#0b4ea2',in:0xe9f6e2,fem:1,skin:0xc98f6b,hair:0x17110e},{wall:0xf0a060,a:0x0b4ea2,trim:0xffffff,sign:'#8c2459',in:0xfdeedd,skin:0xe3b190,hair:0x8a8a8a}];
 export const SERVICES=[['police','police','Poste de police de Saint-Flocon',4,1,14,{a:0x0b4ea2,trim:0xf1ede4,sign:'#0b4ea2'},{z0:-11,hello:'Te voilà au poste de police. Appuie sur E pour entrer'}],['hopital','hopital','Hôpital de Saint-Flocon',9,1,19,{a:0x2f8f8a,trim:0xffffff,sign:'#0b4ea2'},{z0:-15,hello:'Te voilà à l’hôpital. Appuie sur E pour entrer'}],['centre','centre','Carrefour Saint-Flocon',14,1,26,{a:0x8c2459,trim:0xffffff,sign:'#8c2459'},{z0:-22,hello:'Te voilà au centre d’achat. Appuie sur E pour entrer'}],
-  ...[['Jouets La Bobinette',7,-1],['Jouets des Épinettes',12,-1],['Jouets des Bouleaux',45,-1],['Jouets Cardinal',66,1],['Jouets du Verger',71,1]].map(([n,k,side],i)=>['jouets'+(i+1),'jouets',n,k,side,9.5,TOYLOOK[i],{z0:-7,seed:11+i*7,sign:n,hello:`Te voilà chez ${n}. Appuie sur E pour entrer`}])].map(site);
+  ...[['Jouets La Bobinette',7,-1],['Jouets des Épinettes',12,-1],['Jouets des Bouleaux',45,-1],['Jouets Cardinal',66,1],['Jouets du Verger',71,1]].map(([n,k,side],i)=>['jouets'+(i+1),'jouets',n,k,side,9.5,TOYLOOK[i],{z0:-7,seed:11+i*7,sign:n,hello:`Te voilà chez ${n}. Appuie sur E pour entrer`}]),['cinema','cinema','Cinéma Le Flocon',17,-1,13,{a:0x8c2459,trim:0xf2e2c0,sign:'#d92f27'},{z0:-18,hello:'Te voilà au cinéma. Appuie sur E pour entrer voir un film'}]].map(site);
+// le panneau d'une maison change quand elle est vendue
+export const signs={paint(){}};
 export const SITES=[...KIDS,FARM,PETSHOP,...SERVICES];
 /* Aéroport, à l'ouest du village: son chemin et ses deux carrefours s'ajoutent au réseau une fois le village construit, pour ne déranger aucun tirage. */
 const AP=AIRPORTS[0], W0=nodes[key[[-4,2]]], AR=(()=>{ const x=AP.x+288,z=AP.z,len=Math.hypot(x-W0.x,z-W0.z); return {a:key[[-4,2]],b:-1,name:'chemin de l’Aéroport',base:100,quiet:1,len,dx:(x-W0.x)/len,dz:(z-W0.z)/len,x,z}; })();
@@ -176,7 +182,7 @@ export function buildTown(scene,renderer){
   // un terrain cédé à la patinoire ou à l'université est calculé puis effacé: le reste du village garde le même tirage au sort
   const parts=[...Object.values(b),flatB],undo=()=>{const n=parts.map(q=>q.p.length/3),k=colliders.length,v=PARKED.length,t=TREES.length;return()=>{TREES.length=t;parts.forEach((q,i)=>q.cut(n[i]));colliders.length=k;PARKED.length=v;};};
   // les pièces déjà posées partent en tuiles au fur et à mesure: la mémoire reste basse et la caméra ne dessine que ce qu'elle voit
-  const vc=townMat(), siding=townMat({id:MAT.vinyl}), glowMat=new THREE.MeshBasicMaterial({vertexColors:true}), chunks=[];
+  const vc=townMat(), siding=townMat({id:MAT.vinyl}), glowMat=veiled(new THREE.MeshBasicMaterial({vertexColors:true}),'lueur'), chunks=[];
   const lay=()=>{ chunks.push(...tiles(scene,b.main,vc),...tiles(scene,b.side,siding),...tiles(scene,b.glow,glowMat,{cast:false,receive:false}),...tiles(scene,flatB,snow.street,{cast:false})); };
   const civic=[], DOOR={bungalow:[.6,-.84],cottage:[-2.2,-.84],canadienne:[0,-.84],plex:[-2.9,-.84],chalet:[3.2,-.84],moderne:[1,.84],villa:[-1.2,1.62]};
   const yard=(l,L,sp,dx,lx,m,key)=>{ const q=rng(key^0x5bd1),[w,d]=DIM[sp.style],f=d/2,D=DOOR[sp.style],k=-l.drive,shopy=/shop|commerce/.test(sp.style),wall=(x0,z0,x1,z1,t)=>{const [x,z]=lx((x0+x1)/2,(z0+z1)/2);obb(x,z,t,Math.hypot(x1-x0,z1-z0)/2,l.ry+Math.atan2(x1-x0,z1-z0));};
@@ -199,7 +205,7 @@ export function buildTown(scene,renderer){
     if(!L&&!l.shop&&R()<.6) parked(m,dx,rr(1,5),pick([0x3b6ea5,0xe9ecf2,0x4b4f5a,0xa63c3c,0x7f8b6a]));
     if(R()<.75) { const x=-l.drive*(w/2+rr(1.3,2.4)),z=rr(-1,6),s=rr(.8,1.5); (R()<.6?spruce:maple)(m,x,z,s); const c=Math.cos(l.ry),q=Math.sin(l.ry); round(l.x+x*c+z*q,l.z-x*q+z*c,.5); }
     for(let i=0;i<2;i++) tree(R()<.7?spruce:maple,rr(-9,9),-d/2-rr(3,7),rr(1,1.9)); }
-    if(R()<.16&&!l.chic) { const x=-l.drive*3.4; m.add(G.ball,x,.5,8,1.2,1.1,1.2,SNOW); m.add(G.ball,x,1.35,8,.85,.8,.85,SNOW); m.add(G.ball,x,1.95,8,.55,.55,.55,SNOW); m.add(G.cone,x,1.95,8.4,.1,.4,.1,0xf08a2c,0,Math.PI/2); m.box(x,1.62,8,.62,.13,.62,0xc0392f); m.add(G.cyl,x,2.35,8,.45,.4,.45,0x2f3340); }
+    if(R()<.16&&!l.chic) { const x=-l.drive*3.4; m.when(32).add(G.ball,x,.5,8,1.2,1.1,1.2,SNOW); m.add(G.ball,x,1.35,8,.85,.8,.85,SNOW); m.add(G.ball,x,1.95,8,.55,.55,.55,SNOW); m.add(G.cone,x,1.95,8.4,.1,.4,.1,0xf08a2c,0,Math.PI/2); m.box(x,1.62,8,.62,.13,.62,0xc0392f); m.add(G.cyl,x,2.35,8,.45,.4,.45,0x2f3340).when(); }
     if(!l.gone&&!(l.late&&!L)) yard(l,L,sp,dx,lx,m,key);
     if(L){ const f=l.chic?11.4:7.9,a=l.ry-.5*l.drive; ads.push([L,l.x-l.nx*f-l.nz*-l.drive*3.6,l.z-l.nz*f-l.nx*l.drive*3.6,a]); }
     if(!l.gone&&(l.shop||l.style==='commerce')){ const big=l.style==='commerce',o=DIM[l.style][1]/2+.2; l.store=big?STORES[stores++%STORES.length]:l.shop; extra.push([l.store,l.x-l.nx*o,sp.signY,l.z-l.nz*o,l.ry,big?8.4:7,.86,big?['#23364f','#5b2a22','#2f4638','#2b2d33'][stores%4]:'#7a2f2a']); }
@@ -211,7 +217,7 @@ export function buildTown(scene,renderer){
   const sideOf=e=>-Math.sign(lots.reduce((n,l)=>n+(l.e===e&&l.listing&&!l.gone?Math.sign(l.nx*-e.dz+l.nz*e.dx):0),0)), line=poles(b,edges,nodes,{free,round,sideOf}); stops(scene,b,edges,nodes,{busy,round}); edges.forEach((e,k)=>{ if(k%2&&busy(e)<.7)return; const A=nodes[e.a],q=k%3?1:-1,t=e.len*.5+5; if(!free(e,q,t))return; const x=A.x+e.dx*t-e.dz*q*6.2,z=A.z+e.dz*t+e.dx*q*6.2; hold(round(x,z,.28),hydrant(b,x,z,Math.atan2(e.dx,e.dz))); });
   lay(); dice=second; for(const l of lots.slice(OLDL)){ const erase=l.gone&&undo(); plant(l,l.listing,l.look); if(erase)erase(); if(b.main.p.length>4e6) lay(); } dice=first;
   { // un seul maillage et une seule image pour tous les panneaux à vendre
-    const CW=384,CH=288,NC=10,rows=Math.ceil(ads.length/NC),t=canvasTex(NC*CW,rows*CH,g=>{ g.textAlign='center'; ads.forEach(([L],i)=>{ const x=i%NC*CW,y=Math.floor(i/NC)*CH; g.fillStyle='#d92f27';g.fillRect(x,y,CW,CH);g.fillStyle='#fff';g.fillRect(x,y+132,CW,156);g.font='900 78px Overpass,Arial';g.fillText('À vendre',x+192,y+96,352);g.fillStyle='#14264a';g.font='800 69px Overpass,Arial';g.fillText(money(L.price),x+192,y+207,352);g.font='600 32px Overpass,Arial';g.fillText('Visite libre, entrez',x+192,y+260,352); }); });
+    const CW=384,CH=288,NC=10,rows=Math.ceil(ads.length/NC),ad=(g,L,i,mine)=>{ const x=i%NC*CW,y=Math.floor(i/NC)*CH; g.textAlign='center'; g.fillStyle=mine?'#1b7a46':'#d92f27';g.fillRect(x,y,CW,CH);g.fillStyle='#fff';g.fillRect(x,y+132,CW,156);g.font='900 78px Overpass,Arial';g.fillText(mine?'Vendu':'À vendre',x+192,y+96,352);g.fillStyle='#14264a';g.font='800 69px Overpass,Arial';g.fillText(mine?'Ta maison':money(L.price),x+192,y+207,352);g.font='600 32px Overpass,Arial';g.fillText(mine?'Bienvenue chez toi':'Visite libre, entrez',x+192,y+260,352); }, t=canvasTex(NC*CW,rows*CH,g=>ads.forEach(([L],i)=>ad(g,L,i))); signs.paint=(id,mine)=>{ const i=ads.findIndex(([L])=>L.id===id); if(i<0)return; ad(t.image.getContext('2d'),ads[i][0],i,mine); t.needsUpdate=true; };
     const p=[],n=[],u=[],ix=[],put=[]; ads.forEach(([,x,z,a],i)=>{ const sg=hold(obb(x,z,1.25,.1,a),thing('annonce',x,z,a,1.25,2.9,.08)); sg.quad=[null,i*8,8]; put.push(sg); b.main.tag(sg); const c=Math.cos(a),q=Math.sin(a),u0=(i%NC)/NC,v1=1-Math.floor(i/NC)/rows,m=.004; b.main.at(x,0,z,a); b.main.box(0,1.9,0,2.3,1.72,.09,0xffffff); b.main.box(-1.25,1.5,0,.14,3,.14,0xffffff); b.main.tag();
       for(const k of [1,-1]){ const o=p.length/3; for(const [h,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const X=h*k*1.15,Z=k*.05; p.push(x+X*c+Z*q,1.9+v*.86,z-X*q+Z*c); n.push(q*k,0,c*k); u.push(u0+(h>0?1/NC-m/4:m/4),v1-(v>0?m:1/rows-m)); } ix.push(o,o+1,o+2,o,o+2,o+3); } });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); g.setIndex(ix); const faces=new THREE.Mesh(g,new THREE.MeshStandardMaterial({roughness:.6,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.3})); scene.add(faces); for(const o of put)o.quad[0]=faces; }
@@ -224,17 +230,17 @@ export function buildTown(scene,renderer){
   for(const k of [1,-1]){ b.main.box(k*8.1,.6,0,.18,1.2,30.4,0xffffff); b.main.box(k*8.1,.2,0,.22,.3,30.4,0xf2c84b); b.main.box(0,.6,k*15.1,16.3,1.2,.18,0xffffff); for(const z of [-13,13]){ b.main.box(k*8.6,3.5,z,.16,7,.16,0x4d5566); b.glow.box(k*8.2,7,z,.9,.3,.5,0xffe9c4);} }
   obb(rk.x,rk.z,8.3,15.3,rk.ry); at(0,0,0);
   // rivière, cabanes de pêche, forêt, montagnes
-  const river=nodes[id(4,1)].x+88; flatB.at(); flatB.box(river+45,.03,0,110,.08,1500,0xc5dcf1); for(let i=0;i<50;i++) flatB.add(G.rock,river+rr(-5,95),.02,rr(-300,300),rr(6,26),.2,rr(4,14),0xe4eefb,R()*3);
-  for(let i=0;i<14;i++){const x=river+rr(6,70),z=rr(-190,190),c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
+  const river=nodes[id(4,1)].x+88; flatB.at(); flatB.when(128).box(river+45,.03,0,110,.08,1500,0xc5dcf1).when(32); for(let i=0;i<50;i++) flatB.add(G.rock,river+rr(-5,95),.02,rr(-300,300),rr(6,26),.2,rr(4,14),0xe4eefb,R()*3); flatB.when();
+  for(let i=0;i<14;i++){const x=river+rr(6,70),z=rr(-190,190),c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.when(32); b.glow.when(32); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0).cold=true;} b.main.when(); b.glow.when(); at(0,0,0);
   const near0=(x,z)=>Math.min(...edges.slice(0,OLDE).map(e=>project(x,z,e).d)), old=lots.slice(0,OLDL), late=lots.slice(OLDL);
   for(let i=0,n=0;n<520&&i<6000;i++){ const x=rr(-430,river-6),z=rr(-330,330); if(near0(x,z)<14||old.some(l=>Math.hypot(l.x-x,l.z-z)<15)||Math.hypot(x-PARK.x,z-PARK.z)<37||Math.hypot(x-RINK.x,z-RINK.z)<31) continue; const inside=Math.abs(x)<250&&Math.abs(z)<170; if(inside&&R()<.72) continue; const dx=x-UNI.x,dz=z-UNI.z,c=Math.cos(UNI.ry),q=Math.sin(UNI.ry),ax=x-AUTO.x,az=z-AUTO.z,ac=Math.cos(AUTO.ry),as=Math.sin(AUTO.ry),erase=(CAMPUS.has(dx*c-dz*q,dx*q+dz*c)||DEALER.has(ax*ac-az*as,ax*as+az*ac)||IGA.has(...inFood(x,z))||nearest(x,z).d<12||inKids(x,z,3)||late.some(l=>Math.hypot(l.x-x,l.z-z)<(l.chic?20:15)))&&undo(); const s=rr(1.1,2.4); (R()<.8?spruce:maple)(b.main,x,z,s); round(x,z,.5); n++; if(erase)erase(); }
   for(let i=0;i<160;i++){ const x=river+rr(104,190),z=rr(-420,420),erase=Math.abs(z)<215&&undo(); spruce(b.main,x,z,rr(1.6,3)); if(erase)erase(); } // la montagne de ski prend cette place
   // lac gelé et ses cabanes, puis la forêt de l'agrandissement
-  dice=second; flatB.at(); flatB.add(TUB,LAKE.x,.03,LAKE.z,LAKE.rx*2,.08,LAKE.rz*2,0xc5dcf1); for(let i=0;i<22;i++){const a=R()*6.3,q=Math.sqrt(R())*.8; flatB.add(G.rock,LAKE.x+Math.sin(a)*q*LAKE.rx,.05,LAKE.z+Math.cos(a)*q*LAKE.rz,rr(4,14),.12,rr(3,9),0xe4eefb,R()*3);}
-  for(let i=0;i<8;i++){const a=i/8*6.28+.3,q=rr(.35,.7),x=LAKE.x+Math.sin(a)*q*LAKE.rx,z=LAKE.z+Math.cos(a)*q*LAKE.rz,c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
+  dice=second; flatB.at(); flatB.when(128).add(TUB,LAKE.x,.03,LAKE.z,LAKE.rx*2,.08,LAKE.rz*2,0xc5dcf1).when(32); for(let i=0;i<22;i++){const a=R()*6.3,q=Math.sqrt(R())*.8; flatB.add(G.rock,LAKE.x+Math.sin(a)*q*LAKE.rx,.05,LAKE.z+Math.cos(a)*q*LAKE.rz,rr(4,14),.12,rr(3,9),0xe4eefb,R()*3);} flatB.when();
+  for(let i=0;i<8;i++){const a=i/8*6.28+.3,q=rr(.35,.7),x=LAKE.x+Math.sin(a)*q*LAKE.rx,z=LAKE.z+Math.cos(a)*q*LAKE.rz,c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.when(32); b.glow.when(32); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0).cold=true;} b.main.when(); b.glow.when(); at(0,0,0);
   for(let i=0,n=0;n<950&&i<14000;i++){ const x=rr(-930,river-8),z=rr(-600,600); if(Math.abs(x)<430&&Math.abs(z)<240||inLake(x,z,7))continue; const far=x<WORLD.edge.x0||Math.abs(z)>470; if(!far&&R()<.6)continue; if(nearest(x,z).d<13||lots.some(l=>!l.gone&&Math.hypot(l.x-x,l.z-z)<(l.chic?20:15.5)))continue; const er=inKids(x,z,3)&&undo(); (R()<.8?spruce:maple)(b.main,x,z,rr(1.2,far?3:2.4)); round(x,z,.5); n++; if(er)er(); if(b.main.p.length>4e6)lay(); }
   // montagnes boisées autour du village; on laisse libres la montagne de ski et la vallée de la rivière
-  for(let i=0;i<54;i++)for(let k=0;k<4;k++)R(); mountains(scene,-215,0,height);
+  for(let i=0;i<54;i++)for(let k=0;k<4;k++)R(); mountains(scene,-215,0,socle);
   // écoles, garderies et parcs, avec leur propre tirage au sort
   dice=rng(515); const kids=buildKids(scene,b,flatB,KIDS,{win,door,roofX,spruce,maple,parked,obb,round});
   // ferme du rang du Verger et animalerie de la rue Principale
@@ -244,7 +250,7 @@ export function buildTown(scene,renderer){
   // chemin de l'aéroport: on enlève les arbres qui le bouchent
   const onWay=(x,z,m)=>{ const q=project(x,z,AR); return x<-752&&q.d<m; }; for(let i=TREES.length-1;i>=0;i--)if(onWay(TREES[i].x,TREES[i].z,16))TREES.splice(i,1); for(let i=colliders.length-1;i>=0;i--)if(colliders[i].r===.5&&onWay(colliders[i].x,colliders[i].z,16))colliders.splice(i,1);
   { const q=rng(77); for(let i=0,n=0;n<330&&i<4000;i++){ const x=AP.x-205+q()*560,z=-640+q()*1360,u=x-AP.x,v=z-AP.z; if(u>-52&&u<330&&Math.abs(v)<205||Math.abs(u)<70&&Math.abs(v)<620||u<90&&u>-60&&Math.abs(v)<470||project(x,z,AR).d<18)continue; TREES.push({x,y:-.05,z,s:5.4*(1.2+q()*1.9),k:q()<.82?Math.floor(q()*3):3+Math.floor(q()*3),r:q()*6.28,t:.82+.3*q(),w:1}); round(x,z,.5); n++; } }
-  { const f=new Builder(),k=new Builder(),[x,z,ry]=mid(AR),q=rng(31); f.at(x,0,z,ry); f.as(MAT.slush).box(0,0,0,11,.06,AR.len,0x8d8a86).as(MAT.road,0,160).box(0,.03,0,8.2,.08,AR.len,0xffffff).as(); f.at(AR.x,0,AR.z).as(MAT.asphalt).add(TUB,0,.035,0,13,.084,13,0x5d5e62).as(); k.at(x,0,z,ry); for(const s of [1,-1])for(let t=-AR.len/2+18;t<AR.len/2-14;t+=5.2)k.as(MAT.snow).slab(s*6.4,0,t,1.9+q(),.35+q()*.5,6.4,0); chunks.push(...tiles(scene,f,snow.street,{cast:false}),...tiles(scene,k,vc)); }
+  { const f=new Builder(),k=new Builder(),[x,z,ry]=mid(AR),q=rng(31); f.at(x,0,z,ry); f.as(MAT.slush).box(0,0,0,11,.06,AR.len,0x8d8a86).as(MAT.road,0,160).box(0,.03,0,8.2,.08,AR.len,0xffffff).as(); f.at(AR.x,0,AR.z).as(MAT.asphalt).add(TUB,0,.035,0,13,.084,13,0x5d5e62).as(); k.at(x,0,z,ry); for(const s of [1,-1])for(let t=-AR.len/2+18;t<AR.len/2-14;t+=5.2){ const a=1.9+q(),b=.35+q()*.5; if(!(Math.abs(x+Math.sin(ry)*t-ROUTE.x0)<15&&z+Math.cos(ry)*t-Math.sin(ry)*s*6.4<ROUTE.z0))k.as(MAT.snow).slab(s*6.4,0,t,a,b,6.4,0); } chunks.push(...tiles(scene,f,snow.street,{cast:false}),...tiles(scene,k,vc)); }
   // panneaux de rue et enseignes
   const boards={}, boardOf=(txt,w,h,bg)=>{ const key=[txt,w,h,bg].join(); if(boards[key])return boards[key]; const W0=w<3?512:1024,t=canvasTex(W0,Math.round(W0*h/w),(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle='#fff';g.lineWidth=H*.05;g.strokeRect(H*.09,H*.09,W-H*.18,H*.82);g.fillStyle='#fff';g.font=`800 ${H*.5}px Overpass,Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H*.54,W-H*.6);}); return boards[key]=new THREE.MeshStandardMaterial({roughness:.6,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25}); };
   const sign=(txt,x,y,z,ry,w,h,bg='#0b4ea2')=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.06),boardOf(txt,w,h,bg)); m.position.set(x,y,z); m.rotation.y=ry; scene.add(m); return m; };
@@ -274,7 +280,7 @@ export function buildTown(scene,renderer){
   const lights=line.list.map(p=>({x:p.lamp[0],y:p.lamp[1],z:p.lamp[2],c:[1,.80,.52],s:.85,r:15.5,k:.88,o:p.o})), kit={vc,glowMat,street:snow.street,snowGround:snow.ground,sign,obb,round,lights,boards}, airport=buildAirport(scene,AP,{...kit,parked:(x,z,h,c)=>PARKED.push({m:new THREE.Matrix4().makeRotationY(h).setPosition(x,.03,z),c})}); chunks.push(...airport.meshes); update.push(airport.tick);
   // une lampe à la porte de chaque maison, les projecteurs des patinoires, et une rangée le long du chemin de l'aéroport
   for(const l of lots){ if(l.gone)continue; const k=(l.d||10)/2+1.2; lights.push({x:l.x-l.nx*k,y:2.4,z:l.z-l.nz*k,c:[1,.72,.42],s:0,r:7.5,k:.52}); } for(const [P,r] of [[RINK,30],[PATIO,24]])if(P)for(const [a,q] of [[0,0],[.42,0],[-.42,0]])lights.push({x:P.x+a*r,y:7,z:P.z+q*r,c:[.92,.96,1],s:0,r,k:.62});
-  { const n=Math.floor((AR.len-60)/38),q=new Builder(); for(let i=0;i<=n;i++){ const t=34+i*38,s=i%2?1:-1,x=W0.x+AR.dx*t-AR.dz*s*6.9,z=W0.z+AR.dz*t+AR.dx*s*6.9; if(x>-752)continue; q.at(x,0,z,Math.atan2(AR.dx,AR.dz)); q.as(MAT.metal).add(G.pipe,0,3.6,0,.15,7.2,.15,0x4d5662).box(-s*.9,7.15,0,1.9,.09,.12,0x4d5662); q.as(MAT.lamp,0,14).box(-s*1.6,7.08,0,.5,.03,.18,0xffedd0).as(); const c=round(x,z,.16); c.top=7.2; const u=-s*1.6,ry=Math.atan2(AR.dx,AR.dz); lights.push({x:x+Math.cos(ry)*u,y:7.0,z:z-Math.sin(ry)*u,c:[1,.80,.52],s:.9,r:18,k:.88}); } chunks.push(...tiles(scene,q,vc)); }
+  { const n=Math.floor((AR.len-60)/38),q=new Builder(); for(let i=0;i<=n;i++){ const t=34+i*38,s=i%2?1:-1,x=W0.x+AR.dx*t-AR.dz*s*6.9,z=W0.z+AR.dz*t+AR.dx*s*6.9; if(x>-752||Math.abs(x-ROUTE.x0)<13&&z<ROUTE.z0)continue; q.at(x,0,z,Math.atan2(AR.dx,AR.dz)); q.as(MAT.metal).add(G.pipe,0,3.6,0,.15,7.2,.15,0x4d5662).box(-s*.9,7.15,0,1.9,.09,.12,0x4d5662); q.as(MAT.lamp,0,14).box(-s*1.6,7.08,0,.5,.03,.18,0xffedd0).as(); const c=round(x,z,.16); c.top=7.2; const u=-s*1.6,ry=Math.atan2(AR.dx,AR.dz); lights.push({x:x+Math.cos(ry)*u,y:7.0,z:z-Math.sin(ry)*u,c:[1,.80,.52],s:.9,r:18,k:.88}); } chunks.push(...tiles(scene,q,vc)); }
   sign('Aéroport',W0.x-10,2.9,W0.z-9,.9,5.2,1.1,'#14264a');
   snow.shoulder(...mid(AR),AR.len); snow.dirt(...mid(AR),4.6,AR.len/2,.6,3.2); snow.road(...mid(AR),AR.len+8,.55);
   // neige au sol: rues, bancs, entrées, puis tout ce qui est déjà déneigé
@@ -295,9 +301,10 @@ export function buildTown(scene,renderer){
   const more=[], eye={x:0,z:0}, focus=(x,z,far=640)=>{ snow.center(x,z); woods.far=far; woods.update(x,z); ski.woods.update(x,z); eye.x=x; eye.z=z; for(const w of more)w.update(x,z); for(const m of chunks){const c=m.geometry.boundingSphere; m.visible=Math.hypot(c.center.x-x,c.center.z-z)-c.radius<far;} for(const m of plates) if(m.parent===scene) m.visible=Math.hypot(m.position.x-x,m.position.z-z)<130; };
   update.push(t=>{for(const q of sm){ if(!(q.p.visible=Math.abs(q.x-eye.x)<170&&Math.abs(q.z-eye.z)<170))continue; const f=(t*.11+q.o)%1; q.p.position.set(q.x+f*f*5*q.k,q.y+f*6*q.k,q.z+f*1.5); const s=(.5+f*3)*(f>.75?(1-f)*4:1)*q.k; q.p.scale.set(s,s,1);}});
   numbers(scene,civic); { const drops=[]; for(const l of lots){ if(l.gone||!l.mast)continue; let q=null,m=34; for(const p of line.list){ if(p.e!==l.e)continue; const d=Math.hypot(p.x-l.x,p.z-l.z); if(d<m){m=d;q=p;} } if(q){ const c=Math.cos(l.ry),s=Math.sin(l.ry),[x,y,z]=l.mast; drops.push([[q.x,q.h-1.3,q.z],[l.x+x*c+z*s,y,l.z-x*s+z*c],q.o]); } } wires(scene,line,nodes,drops); }
-  PARKED.push(...serv.park); const cars=buildParked(scene,PARKED), woods=forest(scene,renderer,TREES); update.push(breeze);
-  AR.b=nodes.length; nodes.push({x:AR.x,z:AR.z}); edges.push(AR); AIR.stop=project(AR.x+14,AR.z,AR); AIR.e=AR;
-  return {kit,lights,boards,airport,chunks,more,woods,colliders,update,sun,rink,campus,dealer,garage,iga,ski,sky,cars,snow,focus,pond,kids,farm};
+  PARKED.push(...serv.park); { const e=edges.find(e=>e.name==='rue Principale'),A=nodes[e.a],P=SERVICES[0],L=PARKED.map(p=>({x:p.m.elements[12],z:p.m.elements[14]})); PARKED.push(...placer(nodes,edges,{cars:L,from:{x:A.x+e.dx*e.len,z:A.z+e.dz*e.len},main:'rue Principale',space:115,max:26,away:[[A.x+e.dx*(e.len-52),A.z+e.dz*(e.len-52),48],[P.x,P.z,20],[AUTO.x,AUTO.z,30],...LISTINGS.map(l=>[l.stop.x,l.stop.z,15])]}).map(autoDe)); } clearRoute(TREES,colliders); const cars=buildParked(scene,PARKED), woods=forest(scene,renderer,TREES); update.push(breeze);
+  AR.b=nodes.length; nodes.push({x:AR.x,z:AR.z}); edges.push(AR); routeEdges(nodes,edges,AR); { const r=buildRoute(scene,renderer,kit); chunks.push(...r.meshes); more.push(r.woods); } AIR.stop=project(AR.x+14,AR.z,AR); AIR.e=AR;
+  const dek=v=>{ for(const m of [rink.iceMat])m.color.setHex(v?0x3f9c8c:0xffffff); };
+  return {dek,kit,lights,boards,airport,chunks,more,woods,colliders,update,sun,rink,campus,dealer,garage,iga,ski,sky,cars,snow,focus,pond,kids,farm};
 }
 // l'entrée de garage est à gauche ou à droite selon le terrain; décalage le long de la rue
 for(const l of lots){ l.drive=l.chic||(l.num>>1)%2?1:-1; const [w]=DIM[l.late?'cottage':(l.look||l.listing)?.style||'cottage']; const ax=Math.cos(l.ry),az=-Math.sin(l.ry); l.sideOff_=e=>(l.chic?6:l.drive*(w/2+2.2))*(ax*e.dx+az*e.dz); }
