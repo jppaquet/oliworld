@@ -1,16 +1,18 @@
 import * as THREE from 'three';
+import { MAT } from './matter.js';
+import { people } from './gens.js';
 import { Builder, G, rng, canvasTex } from './build.js';
 /* Université BOBINE (établissement inventé): coordonnées locales, x le long de la rue, +z vers la rue, chaussée à z=36. */
 export const CAMPUS={ // empreinte pour la carte et le déboisement
   shape:[[-24,14],[-14,14],[-14,6.5],[-6.5,6.5],[-6.5,12],[6.5,12],[6.5,6.5],[14,6.5],[14,14],[24,14],[24,-8],[14,-8],[14,-6.5],[-14,-6.5],[-14,-8],[-24,-8]],
   has:(x,z)=>Math.abs(x)<33&&z>-14&&z<37 };
-const BRICK=0xa9523f, STONE=0xe4dccb, COPPER=0x5b9c8a, SNOW=0xf5f7ff, WOOD=0xc99a5b, RED=0xd92f27, IRON=0x3a3f4b;
+const BRICK=0x8a4c3e, STONE=0xe4dccb, COPPER=0x5b9c8a, SNOW=0xf5f7ff, WOOD=0xc99a5b, RED=0xd92f27, IRON=0x3a3f4b;
 const smooth=(r1,r2,n)=>new THREE.CylinderGeometry(r1,r2,1,n).toNonIndexed(), TUB=smooth(.5,.5,32), PIN=smooth(.5,.12,12);
 
 export function buildCampus(scene,pos,{vc,siding,sign,roofX,win,door,spruce,maple,obb,round}){
   const g=new THREE.Group(); g.position.set(pos.x,0,pos.z); g.rotation.y=pos.ry; scene.add(g);
   const b={main:new Builder(),side:new Builder(),glow:new Builder()},m=b.main,flat=new Builder(),R=rng(41),c=Math.cos(pos.ry),s=Math.sin(pos.ry);
-  const W=(x,z)=>[pos.x+x*c+z*s,pos.z-x*s+z*c],L=(x,z)=>{const dx=x-pos.x,dz=z-pos.z;return[dx*c-dz*s,dx*s+dz*c];};
+  b.side.as(MAT.brick); const W=(x,z)=>[pos.x+x*c+z*s,pos.z-x*s+z*c],L=(x,z)=>{const dx=x-pos.x,dz=z-pos.z;return[dx*c-dz*s,dx*s+dz*c];};
   const block=(x,z,hw,hd)=>obb(...W(x,z),hw,hd,pos.ry),post=(x,z,r=.25)=>round(...W(x,z),r),put=(...a)=>{const q=sign(...a);g.add(q);return q;};
 
   // corps principal et ailes, trois étages, toits de cuivre verdi
@@ -59,14 +61,13 @@ export function buildCampus(scene,pos,{vc,siding,sign,roofX,win,door,spruce,mapl
   g.add(m.mesh(vc),b.side.mesh(siding),b.glow.mesh(new THREE.MeshBasicMaterial({vertexColors:true}),false,false),flat.mesh(vc,false,true));
 
   // étudiants en habit d'hiver, avec tuque et sac à dos
-  const paths=[[[-9,29.4],[-5.2,25],[-4.6,19],[-1.6,14.6]],[[4.9,29.4],[4.3,25],[4.4,18],[1.6,14.6]],[[-12.6,16.6],[12.6,16.3]],[[24,27.5],[17.5,20],[6,16.8],[2.4,14.6]],[[-12,17.2],[-6,15.6],[-2.6,14.6]],[[12.5,17],[0,16.9],[-12.4,17]]],LEG=0x2f3a55;
-  const folk=paths.map((p,i)=>{ const coat=[RED,0x0b4ea2,0xf2c84b,0x3f7f6a,0x8c2459,0xe07a3f][i],hat=[0xffffff,0xf2c84b,RED,0xffffff,0x7fc4e8,0x14264a][i],q=new Builder(),k=new THREE.Group(); k.userData.soft=1; q.box(0,1.12,0,.5,.68,.3,coat).box(-.32,1.12,0,.14,.6,.18,coat).box(.32,1.12,0,.14,.6,.18,coat).box(0,1.44,0,.38,.12,.34,hat).box(0,1.16,-.25,.38,.5,.22,[0x14264a,RED,0x3f7f6a,0xe07a3f,0xf2c84b,0x0b4ea2][i]).add(G.ball,0,1.7,0,.32,.36,.32,0xe8b796).add(G.ball,0,1.8,0,.36,.28,.36,hat).add(G.ball,0,1.97,0,.12,.12,.12,coat); k.add(q.mesh(vc));
-    const legs=[-1,1].map(e=>{const l=new Builder().box(0,-.38,0,.17,.76,.2,LEG).box(0,-.76,.05,.18,.14,.32,0x23252c).mesh(vc);l.position.set(e*.13,.82,0);k.add(l);return l;}); g.add(k);
-    const seg=p.slice(1).map((v,j)=>Math.hypot(v[0]-p[j][0],v[1]-p[j][1])),len=seg.reduce((a,v)=>a+v,0); const o={k,legs,p,seg,len,d:R()*len,dir:i%2?1:-1,v:1.05+R()*.5,ph:0,a:0,x:0,z:0}; step(o,0); return o; });
+  const paths=[[[-9,29.4],[-5.2,25],[-4.6,19],[-1.6,14.6]],[[4.9,29.4],[4.3,25],[4.4,18],[1.6,14.6]],[[-12.6,16.6],[12.6,16.3]],[[24,27.5],[17.5,20],[6,16.8],[2.4,14.6]],[[-12,17.2],[-6,15.6],[-2.6,14.6]],[[12.5,17],[0,16.9],[-12.4,17]]],SAC=[0x14264a,RED,0x3f7f6a,0xe07a3f,0xf2c84b,0x0b4ea2], crowd=people(g,paths.length);
+  const folk=paths.map((p,i)=>{ const k={px:0,pz:0,y:.06,a:0,sw:0,up:0,scarf:i%2===0,coat:[RED,0x0b4ea2,0xf2c84b,0x3f7f6a,0x8c2459,0xe07a3f][i],hat:[0xffffff,0xf2c84b,RED,0xffffff,0x7fc4e8,0x14264a][i],skin:[0xe8b796,0x8d5a3c,0xf0c9ab,0xc98f6b,0xe8b796,0x5b3a28][i],bag:SAC[i]};
+    const seg=p.slice(1).map((v,j)=>Math.hypot(v[0]-p[j][0],v[1]-p[j][1])),len=seg.reduce((a,v)=>a+v,0); const o={k,p,seg,len,d:R()*len,dir:i%2?1:-1,v:1.05+R()*.5,ph:0,a:0,x:0,z:0}; step(o,0); return o; });
   function step(o,dt,u){ let blocked=false; if(u){const dx=u[0]-o.x,dz=u[1]-o.z;blocked=Math.hypot(dx,dz)<1.5&&dx*Math.sin(o.a)+dz*Math.cos(o.a)>-.3;} if(!blocked){o.d+=o.dir*o.v*dt;o.ph+=dt*o.v*4.6;} if(o.d>o.len){o.d=o.len;o.dir=-1;} if(o.d<0){o.d=0;o.dir=1;}
     let r=o.d,j=0; while(j<o.seg.length-1&&r>o.seg[j])r-=o.seg[j++]; const A=o.p[j],B=o.p[j+1],t=r/o.seg[j]; o.x=A[0]+(B[0]-A[0])*t; o.z=A[1]+(B[1]-A[1])*t; const want=Math.atan2((B[0]-A[0])*o.dir,(B[1]-A[1])*o.dir); o.a+=dt?Math.atan2(Math.sin(want-o.a),Math.cos(want-o.a))*Math.min(1,dt*5):want;
-    o.k.position.set(o.x,.06,o.z); o.k.rotation.y=o.a; const w=blocked?0:Math.sin(o.ph)*.5; o.legs[0].rotation.x=w; o.legs[1].rotation.x=-w; }
+    o.k.px=o.x; o.k.pz=o.z; o.k.a=o.a; o.k.sw=blocked?0:Math.sin(o.ph)*.42; }
   let last=null; const fp=flag.geometry.attributes.position;
-  const tick=t=>{ const dt=last===null?0:Math.min(.05,Math.max(0,t-last)); last=t; spool.rotation.y=t*.22; clock(); const u=api.guest?.(),l=u&&L(u.x,u.z); for(const o of folk)step(o,dt,l); for(let i=0;i<fp.count;i++)fp.setZ(i,Math.sin(f0[i*3]*1.7-t*4)*.16*f0[i*3]/1.8); fp.needsUpdate=true; };
+  const tick=t=>{ const dt=last===null?0:Math.min(.05,Math.max(0,t-last)); last=t; spool.rotation.y=t*.22; clock(); const u=api.guest?.(),l=u&&L(u.x,u.z); for(const o of folk)step(o,dt,l); crowd.draw(folk.map(o=>o.k)); for(let i=0;i<fp.count;i++)fp.setZ(i,Math.sin(f0[i*3]*1.7-t*4)*.16*f0[i*3]/1.8); fp.needsUpdate=true; };
   const api={tick,folk,local:L,world:W,guest:null}; return api;
 }

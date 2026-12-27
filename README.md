@@ -5,11 +5,22 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
     python3 -m http.server 8143 --bind 127.0.0.1   # puis http://localhost:8143
 
 - `js/data.js` : les 68 annonces (fictives). Même format pour de vraies annonces; les 58 dernières sont écrites en format court.
-- `js/town.js` : rues, terrains, maisons, itinéraire. `js/interior.js` : plan et meubles générés selon l'annonce, avec un sous-sol et son poteau central dans chaque maison.
+- `js/town.js` : rues, terrains, maisons, itinéraire. `js/interior.js` : plan et meubles générés selon l'annonce, avec un sous-sol. Une seule maison, le 484 rue OLI Paquet, a le poteau et la boule disco; les autres ont une table de billard.
+- `js/matter.js` : matières réalistes (une seule matière pour tout le village, chaque surface dit de quoi elle est faite), ciel photographié, brume, lumière du ciel, pièces simulées derrière les fenêtres, sources des textures. `textures/` : ciel, couleurs et reliefs, tirés d'images CC0 d'ambientCG et de Poly Haven, créditées dans l'aide du jeu.
+- `js/build.js` : assemblage des formes en peu de maillages. `js/house.js` : maisons, commerces, haies, clôtures, cabanons, abris d'auto. `js/nature.js` : sapins, érables, bouleaux et montagnes. `js/street.js` : poteaux et fils, arrêts, bornes-fontaines, numéros civiques.
 - `js/snow.js` : neige au sol. Carte des hauteurs du village, relief autour du joueur, traces de roues et pelle de la Charrue. La neige revient au rechargement.
 - `js/disco.js` : boule disco, LED et musique originale synthétisée (aucun fichier audio).
 - `js/hockey.js` : règles et joueurs du match, sans affichage (peut se simuler avec Node). `js/rink.js` : patinoire du chemin des Épinettes, patinoire du parc et mise en scène du match (équipes inventées).
+- `js/physics.js` : masses, chocs, frottement et rebonds. Poteaux, arrêts, clôtures, bacs, bornes-fontaines et autos stationnées réagissent aux collisions; les carrosseries se bossellent.
+- `js/betes.js` : modèles des animaux. `js/ferme.js` : Ferme des Flocons, rang du Verger, et façade de l'animalerie. `js/animalerie.js` : intérieur de l'animalerie Pattes et plumes, rue Principale. `js/compagnon.js` : animaux adoptés, qui suivent à pied, en auto et dans les maisons.
+- `js/faune.js`, `modeles/` : chiens, chats, chevaux, moutons et cochons sculptés, avec squelette et fourrure (fichiers binaires faits maison). Les perruches, la calopsitte, l'ara et les poules sont dans `modeles/oiseaux.bin`, avec leurs plumes posées une à une. Les vaches restent dans `js/betes.js`.
+- `js/relief.js` : relief de toute la région en une seule formule (montagnes, vallée, mer) et emplacement des deux aéroports. `js/aeroport.js` : aéroports de Saint-Flocon et de Port-Aurore. `js/avions.js` : trois avions inventés (Harfang, Outarde, Boréal 500). `js/vol.js` : pilotage. `js/aurore.js` : la ville de Port-Aurore, chargée seulement quand on monte dans un avion.
+- `js/nuit.js` : jour et nuit. Lune, étoiles, aurores, lampadaires, fenêtres et phares. Une seule image vue du dessus porte toute la lumière des lampadaires.
+- `js/lieu.js` : base commune des lieux où on entre à pied. `js/gens.js`, `modeles/gens.bin` : tous les personnages, sculptés en pièces (têtes, cheveux, tuques, manteaux, bottes, équipement de hockey et de ski) et animés : passants, élèves, enfants, joueurs, skieurs, commis, conducteur, baigneurs. Trois niveaux de détail selon la distance.
+- `js/services.js` : façades et stationnements du poste de police, de l'hôpital, du Carrefour Saint-Flocon et des cinq boutiques de jouets. `js/police.js`, `js/hopital.js`, `js/centre.js` et `js/jouets.js` : leurs intérieurs, chargés seulement quand on y entre. `js/jouets.js` contient aussi les douze jouets à acheter. `js/livree.js` : livrées de l'auto de police et de l'ambulance.
+- `js/portes.js` : toutes les portes. Les 536 maisons ordinaires, leurs habitants, les commerces, les grands lieux, les cabanes et les immeubles de Port-Aurore, avec l'endroit d'où on peut entrer. `js/boutiques.js` : trente décors de commerce, choisis selon l'enseigne. `js/publics.js` : église, université, écoles, garderies, aérogares, tours de contrôle, hangars, salle de montre, atelier, chalet de ski, cabanes, halls d'immeuble, derniers étages avec vue et phare. Ces deux fichiers sont chargés seulement quand on entre.
 - `js/walkers.js` : passants et boules de neige.
+- `js/climb.js` : saut, escalade et surfaces où l'on peut se tenir. `js/kids.js` : écoles, garderies, parcs et modules de jeu.
 - `js/campus.js` : Université BOBINE, rue des Érables (établissement inventé).
 - `js/cars.js`, `js/dealer.js` : modèles d'autos inventés et leur conduite, concessionnaire de la rue Principale. L'argent est fictif et reste dans le navigateur.
 - `js/coach.js` : outils communs des carrosseries (surfaces courbes, roues, conducteur, matières, reflets). `js/bodies.js` : six modèles détaillés. `js/blizzard.js` : le Blizzard, décapotable. Modèles inventés, aucune marque.
@@ -21,6 +32,5 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
 - `js/photos.js`, `photos/` : photos CC0 pour les tests, avec la source de chacune. Elles n'illustrent pas de vraies propriétés à vendre.
 - Three.js est épinglé à 0.186.1 dans `index.html` (chargé depuis jsDelivr).
 
-## Vraies annonces
 
-Les photos de Centris appartiennent aux courtiers et aux photographes. Il faut leur accord ou un flux sous licence avant de les utiliser; ne pas les extraire du site.
+

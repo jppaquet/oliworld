@@ -4,11 +4,11 @@ Tu es un agent de code. Construis au complet le site décrit ici. Tu n'as accès
 
 ## 1. Le projet
 
-**Tour du quartier** est un site immobilier qui se joue comme un jeu vidéo. Au lieu de parcourir une liste de maisons à vendre, on conduit une auto dans un village québécois enneigé et fictif, **Saint-Flocon**. On s'arrête devant une maison, on y entre à la première personne et on la visite du sous-sol à l'étage. Le village offre aussi deux patinoires où l'on joue au hockey, une université, une montagne de ski, un concessionnaire d'autos, un garage et une épicerie. On peut déneiger les rues avec une charrue et lancer des boules de neige aux passants.
+**Tour du quartier** est un site immobilier qui se joue comme un jeu vidéo. Au lieu de parcourir une liste de maisons à vendre, on conduit une auto dans un village québécois enneigé et fictif, **Saint-Flocon**. On s'arrête devant une maison, on y entre à la première personne et on la visite du sous-sol à l'étage. Le village offre aussi deux patinoires où l'on joue au hockey, une université, deux écoles, deux garderies, trois parcs avec des modules pour enfants, une montagne de ski, un concessionnaire d'autos, un garage et une épicerie. On peut déneiger les rues avec une charrue, lancer des boules de neige aux passants et, à pied, sauter et grimper presque partout : bancs de neige, autos, toits, modules de jeu.
 
 - **Public :** grand public, sur ordinateur, tablette et téléphone.
 - **Langue :** tout est en français québécois, au « tu ». Nombres, prix et décimales au format `fr-CA` (« 489 000 $ », « 25,9 s »).
-- **Contenu fictif :** le village, les annonces, les équipes et les marques d'autos sont inventés, comme les commerces, sauf le nom de l'épicerie (section 21). L'écran d'accueil dit que le village et les annonces sont fictifs.
+- **Contenu fictif :** le village, les annonces, les écoles, les garderies, les équipes et les marques d'autos sont inventés, comme les commerces, sauf le nom de l'épicerie (section 21). L'écran d'accueil dit que le village et les annonces sont fictifs.
 
 ## 2. Ce qui est figé, ce qui est libre
 
@@ -20,7 +20,7 @@ Tu es un agent de code. Construis au complet le site décrit ici. Tu n'as accès
 - mise en page de l'interface, tant que la section 16 est respectée;
 - style 3D : niveau de détail, matériaux, contours, textures, proportions décoratives;
 - ciel, heure du jour, lumière, brume, effets de neige;
-- apparence des maisons, bâtiments, autos, personnages et meubles;
+- apparence des maisons, bâtiments, autos, personnages, meubles et modules de jeu;
 - composition musicale du disco et timbre du moteur;
 - organisation des fichiers et noms internes.
 
@@ -41,8 +41,8 @@ Les dimensions en mètres servent au jeu (collisions, distances, repères). Resp
 
 - Site **statique, sans étape de build** : HTML, CSS et modules ES servis tels quels. Il doit fonctionner avec `python3 -m http.server`.
 - **Three.js épinglé exactement à 0.186.1**, chargé par import map (`https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js`). Aucune plage de versions, aucune autre bibliothèque JavaScript, aucun serveur applicatif, aucun compte.
-- **Tout est procédural :** géométries, textures (canvas ou shader), musique et sons (Web Audio). Aucun modèle 3D ni fichier audio. Les seuls fichiers médias sont les photos d'intérieur CC0.
-- Fusionne les petites pièces statiques en peu de maillages et utilise l'instanciation pour les objets répétés (sapins de la montagne, chaises du télésiège). Vise 60 images par seconde ou plus sur un ordinateur récent à 1280 × 760.
+- **Tout est procédural :** géométries, textures (canvas ou shader), musique et sons (Web Audio). Aucun modèle 3D ni fichier audio. Les seuls fichiers médias sont les photos d'intérieur et quelques textures (matières et ciel), toutes CC0, avec leur source dans les crédits du jeu.
+- Fusionne les petites pièces statiques en peu de maillages et utilise l'instanciation pour les objets répétés (sapins de la montagne, chaises du télésiège, passants, enfants). Vise 60 images par seconde ou plus sur un ordinateur récent à 1280 × 760.
 - Limite le pas de temps à 0,05 s par image. Libère géométries, matériaux et textures quand on quitte une maison.
 - Le jeu est en pause quand une fenêtre (dialogue) est ouverte ou que l'onglet est caché.
 - Si WebGL ne démarre pas, l'accueil affiche « La 3D n'a pas démarré » et « Active l'accélération matérielle (WebGL) dans ton navigateur, puis recharge la page. »
@@ -75,7 +75,7 @@ z = (j − 1,5) × 108 + sin(1,25 i + 0,6 j) × 15
 - Ordre de création des segments, important pour les terrains : d'abord les 16 segments est-ouest, rangée par rangée, puis les 14 segments nord-sud, colonne par colonne.
 - Numéro de base d'un segment : 100 + 120 × son rang le long de la rue (i ou j).
 - Chaussée de 8,2 m, accotement de 11 m au total. On est « dans la neige » à plus de 5,2 m de l'axe de la rue la plus proche.
-- Ligne centrale pointillée, lampadaires aux 36 m en alternance, bancs de neige à 5,9 m de l'axe avec une ouverture devant chaque entrée de garage. Les bancs de neige font partie de la neige au sol (section 25) : on passe au travers, et la charrue les enlève.
+- Ligne centrale pointillée, lampadaires aux 36 m en alternance, bancs de neige à 5,9 m de l'axe avec une ouverture devant chaque entrée de garage. Les bancs de neige font partie de la neige au sol (section 25) : en auto on passe au travers, à pied on monte dessus, et la charrue les enlève.
 - À chaque carrefour, un poteau avec les deux noms de rue. Un panneau « Bienvenue à Saint-Flocon » à l'entrée sud-ouest du village agrandi.
 
 Coordonnées à obtenir (x, z) :
@@ -112,13 +112,27 @@ Les lieux spéciaux prennent la place de 16 de ces terrains, qui restent vides :
 - Rue Principale : environ une moitié de plex, un quart de cottages, un quart de canadiennes. Ailleurs : une moitié de bungalows, un quart de cottages, un quart de canadiennes.
 - Trois commerces fermés au public : **Quincaillerie Roy** (123, rue Principale), **Café Flocon** (143) et **Dépanneur Chez Ti-Guy** (185).
 - Entrées de garage d'un côté ou de l'autre selon le numéro, autos stationnées, arbres, quelques bonshommes de neige, fumée aux cheminées.
-- Toutes les maisons sont solides.
+- Toutes les maisons sont solides, toit compris : on peut marcher dessus (section 28).
 
 ### Décor
 
 - **Parc** centré sur la moyenne des quatre carrefours (1,1) (2,1) (1,2) (2,2), soit (−66,9 ; 4,2) : une église à clocher au nord-ouest et une petite patinoire de 16 × 30 m au sud-est, avec deux filets et une partie entre voisins (section 26).
 - **Rivière gelée** à l'est, à partir de x ≈ 325, large d'environ 110 m, avec 14 cabanes de pêche colorées.
 - Environ 500 arbres autour du village, montagnes à l'horizon, neige qui tombe.
+
+### Un village réaliste
+
+Le style reste le tien, mais le village doit avoir l'air vrai : on doit y croire à pied, à un mètre d'un mur.
+
+- **Matières.** Clin, brique, pierre, bardeaux, bois, béton, asphalte, écorce, glace et neige ont chacun leur couleur, leur relief et leurs reflets, à l'échelle réelle. Une seule matière partagée pour tout le village, avec un numéro de matière par sommet, garde le nombre d'appels de dessin bas.
+- **Fenêtres.** Cadres en relief, reflets du ciel, et derrière la vitre une pièce simulée (murs, rideaux ou stores, lampes allumées dans certaines), calculée dans le shader.
+- **Hiver.** Neige épaisse et arrondie sur les toits, rebords, haies et clôtures, glaçons; dans les rues, traces de roues, gadoue, sel et bancs salis; ombres de contact au pied des murs.
+- **Rue.** Poteaux de bois et fils électriques jusqu'aux maisons, panneaux ARRÊT, bornes-fontaines, trottoirs dans le vieux village (les passants y marchent), numéros civiques lisibles. Place les poteaux du côté où il y a le moins de maisons à vendre, pour ne pas cacher les façades.
+- **Terrains.** Haies, clôtures, cabanons, abris d'auto, bacs. Une église de pierre au toit de tôle, écoles et épicerie en brique, commerces avec vitrines et enseignes de noms inventés.
+- **Arbres.** Sapins aux branches enneigées, érables et bouleaux nus. Modèles complets de près, images tournées vers la caméra au loin.
+- **Ciel et lumière.** Vrai ciel photographié, soleil bas d'hiver, ombres longues, lumière du ciel tirée de la même image, brume plus chaude du côté du soleil.
+- **Fluidité.** Mesure le temps par image et baisse seul la qualité au besoin : d'abord la finesse de l'image, puis celle des ombres, puis la distance des arbres complets.
+- Rues, adresses, positions, collisions et emprises ne changent pas : un ajout décoratif ne doit jamais puiser dans le hasard qui place les maisons.
 
 ### Emplacement des lieux
 
@@ -131,7 +145,7 @@ Les lieux spéciaux prennent la place de 16 de ces terrains, qui restent vides :
 | Épicerie IGA | rue du Quai, carrefours 2 à 3, au milieu | nord, 30 m | (55,2 ; 12,8) |
 | Mont Saint-Flocon | de l'autre côté de la rivière | sommet | (775 ; 0) |
 
-Pour chacun des cinq premiers, les coordonnées locales plus bas ont x le long de la rue et +z vers la rue, origine au centre.
+Pour chacun des cinq premiers, les coordonnées locales plus bas ont x le long de la rue et +z vers la rue, origine au centre. Les écoles, les garderies et les parcs sont dans les nouveaux quartiers (section 29).
 
 **Départ du joueur :** rue Principale, premier segment, 52 m avant l'avenue du Moulin, voie de droite, vers l'est, soit environ (−168,5 ; −40,3).
 
@@ -183,15 +197,16 @@ Sept modèles se conduisent (section 14). Notations : `max`, `acc`, `neige`, `vi
 - Limites du monde : x de −795 à 386,8, z de −468 à 462 (village agrandi).
 - « Hors chaussée » veut dire à plus de 5,2 m de l'axe **et** dans plus de 2 cm de neige : un passage gratté par la charrue se roule comme une rue, mais pas les traces de pneus.
 - Caméra de poursuite : 7,6 m derrière (× facteur du modèle) + 0,1 × vitesse, 3,1 m de haut. On peut regarder autour en glissant; la vue revient derrière l'auto quand on roule.
-- **T** replace l'auto au centre de la rue la plus proche, dans son axe.
+- **T** replace l'auto au centre de la rue la plus proche, dans son axe. Si elle y est déjà, affiche plutôt « Pour sauter, débarque d'abord avec Espace, puis appuie encore sur Espace ».
 - **Mode drift :** voir la section 22.
 - L'accueil montre le vrai village derrière le texte, avec l'auto du joueur.
 
 ## 7. À pied
 
 - **Espace** fait débarquer. Si l'auto roule à plus de 1,2 m/s, elle freine d'abord et on débarque sous 0,5 m/s. On sort du côté conducteur; sinon côté passager, puis derrière, puis devant, selon la place libre.
-- Première personne, yeux à 1,68 m, marche 3,8 m/s, course (Maj) 7,5 m/s, rayon de collision 0,35 m. Maisons, arbres, poteaux et sa propre auto sont solides.
-- **Espace** à 3,6 m ou moins de l'auto : on remonte. Plus loin : « Ton auto est à N m. Le point orange la montre sur la carte. » Adapte la couleur citée à ta carte.
+- Première personne, yeux à 1,68 m, marche 3,8 m/s, course (Maj) 7,5 m/s, rayon de collision 0,35 m. Maisons, arbres, poteaux, clôtures et sa propre auto sont solides. On marche sur la neige, bancs compris.
+- **Espace** saute et grimpe : voir la section 28.
+- **E** à 3,6 m ou moins de l'auto : on remonte. Si une maison, l'épicerie ou le garage est aussi à portée de E, il faut regarder l'auto; le bouton qui n'agit pas perd sa touche. Plus loin : « Ton auto est à N m. Le point orange la montre sur la carte. » Adapte la couleur citée à ta carte.
 
 ## 8. Itinéraire et cartes
 
@@ -199,7 +214,7 @@ Sept modèles se conduisent (section 14). Notations : `max`, `acc`, `neige`, `vi
   - « À gauche dans 160 m, rue des Pionniers » ou « À droite… » pour un virage de plus de 0,6 rad;
   - « Tout droit sur N m », « Fais demi-tour », « Tu es arrivé » (moins de 13 m);
   - distances arrondies à 10 m, minimum 10 m; un bouton « Arrêter ».
-- Arrivé à moins de 13 m d'un lieu (patinoire, université, concessionnaire, garage, épicerie, rue OLI Paquet), l'itinéraire s'arrête et un message d'accueil s'affiche.
+- Arrivé à moins de 13 m d'un lieu (patinoire, université, concessionnaire, garage, épicerie, école, garderie, parc, rue OLI Paquet), l'itinéraire s'arrête et un message d'accueil s'affiche.
 - **Mini-carte** ronde, le nord en haut, centrée sur le joueur, 210 m de large : rues, maisons, annonces, destination, tracé, lieux, position et direction du joueur, auto laissée derrière. Un clic ouvre les annonces.
 - **Grande carte** dans la fenêtre des annonces : tout le village, la montagne, les noms de rues et de lieux. Boutons + et −, roulette ou deux doigts pour zoomer (de 1 à 7 fois), glisser pour déplacer. Les noms gardent la même taille à l'écran; un nom qui en toucherait un autre attend qu'on zoome. Un clic sur une annonce ouvre sa fiche; sur un lieu, il lance l'itinéraire; sur la montagne, il amène au ski.
 
@@ -211,6 +226,9 @@ Messages d'arrivée :
 - « Te voilà chez Autos Saint-Flocon. Appuie sur C pour voir les autos »
 - « Te voilà au garage Ti-Boulon. Appuie sur E pour entrer avec ton auto »
 - « Te voilà au IGA. Appuie sur E pour entrer faire ton épicerie »
+- « Te voilà à l'École des Flocons. La cour est derrière : débarque et va jouer dans les modules », même phrase pour l'École du Verger
+- « Te voilà à la Garderie La Tuque à pompon. Débarque et va voir la cour, elle a un trampoline », même phrase pour l'autre garderie
+- « Te voilà au Parc du Lac. Débarque pour jouer dans les modules », même phrase pour les deux autres parcs
 
 ## 9. Annonces, fiche et photos
 
@@ -218,8 +236,8 @@ Messages d'arrivée :
 
 **Fenêtre des annonces** (L) :
 
-- grande carte, puis « À voir aussi » : « Aller à la rue OLI Paquet », « Aller à la patinoire », « Aller au IGA », « Aller au concessionnaire », « Aller au garage », « Aller skier au mont Saint-Flocon », « Aller à l'Université BOBINE »;
-- filtres : prix maximum (400 000, 500 000, 600 000 $), chambres (3 et plus, 4 et plus), type, tri par prix croissant ou décroissant, favoris seulement. Ils agissent aussi sur les cartes, les étiquettes flottantes et la carte de proximité;
+- grande carte, puis « À voir aussi » : « Aller à la rue OLI Paquet », « Aller au parc », « Aller à une école », « Aller à une garderie », « Aller à la patinoire », « Aller au IGA », « Aller au concessionnaire », « Aller au garage », « Aller skier au mont Saint-Flocon », « Aller à l'Université BOBINE ». Pour un parc, une école ou une garderie, on va au plus proche;
+- filtres : prix maximum (400 000, 500 000, 600 000, 800 000, 1 200 000 $), chambres (3 et plus, 4 et plus), type, secteur (section 24), tri par prix croissant ou décroissant, favoris seulement. Ils agissent aussi sur les cartes, les étiquettes flottantes et la carte de proximité;
 - titre « N maisons à vendre »; si aucune : « Aucune maison ne correspond. Augmente le prix maximum ou enlève un filtre. »;
 - par annonce : « M'y conduire » et « Voir la fiche ». « M'y conduire » fait d'abord sortir de la maison, de l'épicerie, du garage ou du ski.
 
@@ -237,7 +255,7 @@ Mise de fonds de 5 à 95 % (15 par défaut), taux de 0 à 20 % (4,5 par défaut)
 **Photos d'intérieur :**
 
 - 31 photos **CC0 1.0** seulement : 8 de salon, 10 de cuisine, 6 de chambre, 5 de salle de bain, 2 de salle à manger. L'annexe A donne les sources. Télécharge-les, réduis-les à environ 1024 px et garde-les dans le projet. Vérifie la licence sur chaque page; si une image n'est plus offerte, remplace-la par une autre image CC0 et corrige le crédit.
-- **N'utilise pas les photos de Centris et n'en extrais rien**, ni d'aucun site d'annonces : elles appartiennent aux courtiers et aux photographes. De vraies annonces demandent leur accord ou un flux sous licence. Dis-le dans le README.
+- **N'utilise pas les photos de vraies annonces sans autorisation** : elles appartiennent aux courtiers et aux photographes. Il faut leur accord ou un flux sous licence. Dis-le dans le README.
 - Précise dans la fiche que ces images servent d'illustration. Affiche les crédits avec liens dans l'aide et sous chaque photo agrandie.
 - Répartition : pour l'annonce d'index k (0 à 9) et sa n-ième pièce d'un type (n à partir de 0), prends la photo `(k × (chambre ? 2 : 1) + n + (salle à manger ? ⌊k/2⌋ : 0)) mod total` de ce type. Pas de photo de salle à manger pour k impair, ni deux fois la même dans une maison. Une pièce sans photo reçoit un tableau généré.
 - Les photos sont **encadrées aux murs** de la bonne pièce, deux au plus par pièce. Un clic agrandit la photo, avec « Précédente » et « Suivante » (et les flèches du clavier). Un clic sur un tableau généré ouvre la section photos de la fiche.
@@ -267,6 +285,7 @@ Meuble chaque pièce de façon reconnaissable : divan et table basse au salon, a
 - Première personne : yeux à 1,62 m, marche 2,9 m/s, course 4,4 m/s, rayon 0,24 m. Murs et gros meubles solides. Le nom de la pièce s'affiche.
 - On arrive dans l'entrée, **dos à la porte**.
 - **E** agit seulement si on regarde la bonne chose : la porte (à 1,6 m ou moins) pour sortir, l'escalier (à 1,9 m ou moins) pour changer de niveau. « Regarder » veut dire que la direction du regard et celle de la cible ont un produit scalaire de plus de 0,55. Un bouton annonce l'action : « Sortir de la maison », « Monter à l'étage », « Descendre au sous-sol »…
+- **Espace** saute (section 28; **T** au sous-sol) : on peut monter sur les divans, les lits, les tables et les comptoirs.
 - Un clic capture la souris; Échap la libère. En sortant, on retrouve son auto, ou on est à pied devant la maison, face à la rue.
 
 ### Sous-sol, dans chaque maison
@@ -276,7 +295,7 @@ Même emprise que le rez-de-chaussée, plafond à 2,4 m, cinq petites fenêtres 
 1. **Poteau** métallique au centre exact, avec la poutre qu'il soutient. Solide.
 2. **Tapis mauve** sur tout le plancher.
 3. **Cinq divans** de 1,6 m : trois autour du poteau (côté rue, gauche, droite), centres à 1,78 m, tournés vers lui; deux de plus le long de la piste, 2,55 m plus loin vers le fond.
-4. **Piste de mannequins** surélevée de 0,4 m, large de 1,2 m, du mur du fond jusqu'au poteau, où elle finit en scène ronde de 1,2 m de diamètre. Un rideau au fond et une marche de 0,2 m au départ. On y monte **seulement par la marche** (le pas maximal est de 0,25 m) et on peut défiler jusqu'au poteau. Bloque le passage juste avant : la tête traverserait la poutre et la boule.
+4. **Piste de mannequins** surélevée de 0,4 m, large de 1,2 m, du mur du fond jusqu'au poteau, où elle finit en scène ronde de 1,2 m de diamètre. Un rideau au fond et une marche de 0,2 m au départ. En marchant, on y monte **seulement par la marche** (le pas maximal est de 0,25 m); en sautant, on peut aussi y grimper par le côté. On peut défiler jusqu'au poteau. Bloque le passage juste avant : la tête traverserait la poutre et la boule.
 5. **Bar** contre le mur côté rue, centré sur le poteau : comptoir de 2,8 m, quatre tabourets, étagères avec 44 bouteilles, petit frigo de canettes, pompe à bière, verres servis (bières, cocktails), enseigne lumineuse « BAR ». Étiquettes vierges, aucune marque. **On peut passer derrière le comptoir** dans les dix maisons.
 6. **Boule disco** suspendue à 1,95 m du sol, 0,72 m devant le poteau côté rue, et **rubans de LED** au plafond, sur la poutre, le poteau, les divans, la piste et le bar.
 7. Autour : laveuse et sécheuse, chauffe-eau, congélateur, établi, tablettes, coin télé, table de ping-pong, skis.
@@ -292,7 +311,7 @@ Même emprise que le rez-de-chaussée, plafond à 2,4 m, cinq petites fenêtres 
 
 - Glace de 36 × 18 m, coins de rayon 4,5 m, buts à x = ±14,8 m, bandes, baies vitrées aux bouts, estrades avec spectateurs, bancs, lampadaires, cabane à patins, stationnement, enseigne, publicités des trois commerces du village, tableau de pointage vivant. Porte au milieu de la bande côté rue.
 - **Partie en continu :** les **Flocons** contre les **Tuques**, trois patineurs et un gardien par équipe. Sans visiteur, trois périodes de 5 minutes en temps réel, puis on recommence à 0-0. Les règles du jeu sont à la section 26.
-- **Q pour embarquer :** depuis l'auto à 14,5 m ou moins de la glace (elle freine d'abord si elle roule), à pied à 4 m ou moins. Le bouton dit « Jouer au hockey ». Plus loin, un message donne la distance.
+- **Q pour embarquer :** depuis l'auto à 14,5 m ou moins de la glace (elle freine d'abord si elle roule), à pied à 4 m ou moins. Le bouton dit « Jouer au hockey ». Plus loin, un message donne la distance. Sauter par-dessus la bande avec **Espace** fait aussi embarquer.
 - **Patinage :** 7 m/s, 10 avec Maj. La vitesse suit la poussée à 2,1 par seconde et se perd à 0,6 par seconde, donc on glisse. On rebondit sur les bandes, les buts et les joueurs.
 - **Q pour sortir**, n'importe où sur la glace; le bouton du haut devient « Quitter la glace ». On ressort devant la porte, ou à côté si elle est bloquée.
 
@@ -349,7 +368,7 @@ Sous-pas de 8,5 ms au plus, gravité 9,81 m/s² le long de la pente.
 - Vitesse latérale amortie à 5,5 par seconde (2,4 en freinant); 80 % de l'énergie perdue revient vers l'avant, pour un effet de carre. La composante latérale de la gravité compte pour 35 %.
 - Résistance, en m/s² : 0,0125 v² (0,0068 en position de recherche de vitesse) + 0,34 + 0,06 × |virage| × v; + 6,5 en freinant; + 0,9 + 0,05 v hors piste; + 5 après l'arrivée.
 - Avancer (W) pousse de 3,4 m/s² sous 4,2 m/s, puis met en position de recherche de vitesse.
-- Saut (Espace) : +4,8 m/s vers le haut. Le skieur décolle aussi seul sur une bosse. À la réception, il garde la vitesse de la pente, sinon il rebondit sans fin.
+- Saut (Espace ou T) : +4,8 m/s vers le haut. Le skieur décolle aussi seul sur une bosse. À la réception, il garde la vitesse de la pente, sinon il rebondit sans fin.
 - Chute si l'impact dépasse 16 m/s par rapport à la pente, si on atterrit de travers (entre 1 et 2,15 rad) à plus de 6 m/s, ou si on frappe un sapin à plus de 4,5 m/s. On se relève après 1,5 s, dans le sens de la piste, et le chrono continue.
 - Repère d'équilibrage : une descente dure environ 17 à 35 s, avec des pointes de 45 à 75 km/h.
 
@@ -389,7 +408,7 @@ Textes : « Ton auto de départ, avec les skis sur le toit. » / « Toute petite
 - Charrue : camion à trois essieux, pelle à rayures, benne pleine de neige, gyrophare;
 - Éclair : coupé long et bas, calandre ovale, quatre feux ronds, quatre échappements, deux bandes blanches et becquet d'origine.
 
-**Les autos stationnées du village** (environ 125) reprennent quatre de ces carrosseries, allégées selon la distance et dessinées en instances : fines à moins de 34 m, légères au-delà, sans ombre après 95 m. Ne les fais pas en boîtes.
+**Les autos stationnées du village** (environ 350 dans le village agrandi) reprennent quatre de ces carrosseries, allégées selon la distance et dessinées en instances : fines à moins de 34 m, légères au-delà, sans ombre après 95 m. Ne les fais pas en boîtes.
 
 **Le Blizzard est la pièce maîtresse.** C'est une supersportive décapotable inventée, sans logo ni marque, à moteur central :
 
@@ -429,18 +448,25 @@ Acheter ou choisir une auto la place à (5 ; 17), face à la rue, avec le joueur
 | Frein à main, courir | Maj | |
 | Entrer, sortir, escalier, télésiège; prendre un aliment, payer | E | bouton, ou toucher l'aliment |
 | Panier, à l'épicerie | P | bouton |
-| Débarquer ou monter; disco au sous-sol; saut en ski | Espace | bouton |
+| Débarquer; saut en ski; disco au sous-sol | Espace | bouton |
+| Remonter dans l'auto | E | bouton |
 | Patinoire, entrer et sortir | Q | bouton |
 | Au hockey : tirer (garder enfoncé pour tirer plus fort) | clic ou Espace | bouton « Tirer » |
 | Au hockey : passer, ou demander la passe | E ou clic droit | bouton « Passe » |
 | À pied : lancer une boule de neige | clic ou B | bouton « Boule de neige » |
+| À pied, dans une maison, à l'épicerie : sauter et grimper | Espace ou T (seulement T au sous-sol, où Espace part le disco) | bouton « Sauter » |
+| Spa : entrer et sortir; changer de place | E; A ou D | bouton; pouce gauche |
+| Balançoire : s'asseoir; prendre de l'élan ou freiner; sauter | E; W ou S; Espace | bouton; pouce gauche; bouton « Sauter » |
 | Catalogue d'autos | C | bouton |
 | Garage, entrer et sortir | E | bouton |
 | Tourner autour de l'auto, au garage | glisser, roulette pour zoomer | glisser |
 | Aller au ski ou en revenir | K | bouton |
 | Mode drift en auto; retour au sommet en ski | R | bouton |
-| Revenir sur la rue | T | |
+| En auto : revenir sur la rue | T | |
 | Triche : ajouter de l'argent | M, ou clic sur la barre d'argent | toucher la barre |
+| Avion : monter à bord, débarquer une fois arrêté | E | bouton |
+| Avion : gaz, ralentir; tourner; monter, descendre | W, S; A, D; Espace, Maj | pouce gauche; boutons « Monter » et « Descendre » |
+| Jour ou nuit | N | bouton |
 | Annonces; fiche; aide | L; F; H | boutons |
 
 - En ski : W fonce, A et D tournent, S freine. Sur tactile : pouce vers le haut, de côté, vers le bas, et un bouton « Sauter ».
@@ -455,20 +481,20 @@ Nom de la rue, de la pièce ou de la piste; boutons; mini-carte; vitesse (en aut
 
 ### Accueil et aide
 
-- « Tour du quartier » / « Soixante-huit maisons à vendre à Saint-Flocon. Prends la voiture, arrête-toi devant celle qui te plaît et entre la visiter. » / « Prendre le volant » / « Voir la liste » / « Village et annonces fictifs. Photos d'intérieur libres de droits (CC0). »
+- « Tour du quartier » / « Soixante-huit maisons à vendre à Saint-Flocon. Prends la voiture, arrête-toi devant celle qui te plaît et entre la visiter. » / « Prendre le volant » / « Voir la liste » / « Village et annonces fictifs. Photos et textures libres de droits (CC0). »
 - Au retour, le bouton devient « Reprendre la route » ou « Reprendre la visite ».
-- L'aide liste toutes les commandes et les crédits des photos. Les conseils en jeu s'affichent au plus trois fois chacun.
+- L'aide liste toutes les commandes et les crédits des photos et des textures. Les conseils en jeu s'affichent au plus trois fois chacun.
 
 ### Accessibilité et son
 
 - Fenêtres en `<dialog>` avec titre, bouton « Fermer », Échap et clic à l'extérieur. Focus visible, contrastes suffisants, noms accessibles, messages en `role="status"`, cibles d'au moins 44 px sur tactile (40 px pour les pastilles de couleur).
-- `prefers-reduced-motion` : pas de neige qui tombe ni de balancement de caméra, animations d'ambiance arrêtées, transitions presque instantanées, télésiège remplacé par l'arrivée au sommet, disco ralenti et sans pulsation. Tout reste jouable.
+- `prefers-reduced-motion` : pas de neige qui tombe ni de balancement de caméra (à la marche, à l'atterrissage, sur la balançoire), animations d'ambiance arrêtées, enfants compris, transitions presque instantanées, télésiège remplacé par l'arrivée au sommet, disco ralenti et sans pulsation. Tout reste jouable.
 - Son du moteur facultatif, coupé par défaut, bouton « Son ». Sa hauteur suit la vitesse et le modèle. Il se tait dès qu'on n'est plus au volant.
 
 ## 17. Mémoire et reprise
 
 - **localStorage :** favoris, filtres, valeurs hypothécaires, argent, autos, couleurs, pièces installées et achetées, auto actuelle, maisons déjà visitées, aliments achetés, records de ski, compteurs de conseils. **IndexedDB :** photos ajoutées.
-- **sessionStorage**, chaque seconde et en quittant la page : position de l'auto, joueur à pied ou sur la glace, destination, mode ski, mode drift, maison avec niveau, position et regard, position à l'épicerie et contenu du panier, présence au garage.
+- **sessionStorage**, chaque seconde et en quittant la page : position de l'auto, joueur à pied (avec sa hauteur, pour reprendre sur un toit) ou sur la glace, destination, mode ski, mode drift, maison avec niveau, position et regard, position à l'épicerie et contenu du panier, présence au garage.
 - Après un rechargement, on reprend au même endroit : même maison, même pièce, même auto, même destination. En ski, on repart du sommet.
 - Le site fonctionne aussi quand le stockage est bloqué.
 
@@ -483,9 +509,13 @@ Nom de la rue, de la pièce ou de la piste; boutons; mini-carte; vitesse (en aut
 7. **Transitions.** Verrouille les actions pendant un fondu. En cas d'erreur, affiche un message et rends la main au joueur.
 8. **Textures de texte.** Attends le chargement de la police avant de dessiner enseignes et prix, avec un délai maximal de 2,5 s.
 9. **Vue du sommet.** De loin, la rivière et les rues scintillent (z-fighting). Rapproche les plans de la caméra en ski (plan proche à 0,6) et repousse la brume selon l'altitude.
-10. **Village lourd.** Avec 650 terrains, un seul gros maillage ralentit tout. Coupe les bâtiments en tuiles d'environ 130 m, dessine seulement celles qui sont dans le champ et dans la brume, et limite les fumées et les passants aux environs du joueur.
+10. **Village lourd.** Avec plus de 600 bâtiments, un seul gros maillage ralentit tout. Coupe les bâtiments en tuiles d'environ 130 m, dessine seulement celles qui sont dans le champ et dans la brume, et limite les fumées et les passants aux environs du joueur.
 11. **Panneaux à vendre.** Mets les 68 textes dans une seule texture et un seul maillage. Une texture par panneau coûte trop de mémoire sur téléphone.
 12. **Fuites de mémoire.** Dix visites de suite ne doivent pas faire grossir le nombre de géométries et de textures.
+13. **Sauts à travers les murs.** Les obstacles au sol (cercles et boîtes) n'ont pas de hauteur. Dès que le joueur est en l'air ou en hauteur, compare son corps aux vraies formes affichées, par pas de 12 cm au plus.
+14. **Joueur coincé.** Si son corps est déjà pris dans quelque chose, permets les déplacements qui l'en dégagent. S'il ne bouge toujours pas après un quart de seconde (entre deux tablettes, par exemple), laisse-le passer au travers du meuble, jamais au travers d'un mur.
+15. **Appuis qui bougent.** Passants, étudiants, joueurs de hockey, drapeau et bonhomme gonflable ne portent personne. Exclus-les des surfaces où l'on peut se tenir.
+16. **Escaliers bloqués par le décor.** Une planche ou une rampe qui dépasse d'une marche arrête le joueur. Teste chaque module en marchant, sans sauter.
 
 ## 19. Ordre de construction
 
@@ -506,7 +536,10 @@ Teste chaque étape dans un vrai navigateur, sans fenêtre visible, avec capture
 13. Agrandissement du village, nouvelles annonces, rue OLI Paquet, carte à zoom.
 14. Neige au sol et charrue.
 15. Hockey jouable, passants et boules de neige.
-16. Mouvement réduit, accessibilité, téléphone et tablette, performance, README, vérification complète.
+16. Écoles, garderies, parcs et leurs modules, avec les enfants.
+17. Saut et escalade, glissades, balançoires et trampolines.
+18. Mouvement réduit, accessibilité, téléphone et tablette, performance, README, vérification complète.
+19. Mise en ligne, si on te la demande (section 32).
 
 ## 20. Critères d'acceptation
 
@@ -514,12 +547,19 @@ Teste chaque étape dans un vrai navigateur, sans fenêtre visible, avec capture
 - [ ] Aucune erreur dans la console pendant un parcours complet de tous les modes.
 - [ ] On entre dans les 68 maisons et on en ressort. Appuyer six fois de suite sur E en entrant ne fait pas sortir.
 - [ ] Recharger à l'étage ou au sous-sol ramène au même niveau et au même endroit.
-- [ ] Dans tous les sous-sols : le poteau est au centre, on fait le tour des divans, on monte sur la piste par la marche seulement, on passe derrière le bar.
+- [ ] Dans tous les sous-sols : le poteau est au centre, on fait le tour des divans, on passe derrière le bar et, en marchant, on monte sur la piste par la marche seulement.
 - [ ] Le disco part et arrête à l'Espace, s'étouffe à l'étage et s'arrête à la sortie.
-- [ ] Espace en roulant freine puis fait débarquer. On ne traverse ni mur ni auto. On remonte à 3,6 m ou moins.
-- [ ] La rue OLI Paquet ne contient que des villas, et chacune a son spa.
+- [ ] Espace en roulant freine puis fait débarquer. On ne traverse ni mur ni auto. On remonte avec E à 3,6 m ou moins.
+- [ ] La rue OLI Paquet ne contient que des villas, et chacune a son spa. On entre dans les vingt spas et on en ressort, au clavier comme au doigt.
+- [ ] À pied, à un mètre d'une façade, la matière est nette et à la bonne échelle. Aucun poteau, arbre ou panneau ne traverse une maison, une rue ou une entrée.
 - [ ] La Charrue laisse derrière elle une bande nue de 3 m : asphalte dans la rue, gazon sur les terrains. Le cordon se forme à droite et il est plus haut quand on repasse à côté. En reculant, elle ne gratte pas.
-- [ ] Une boule de neige qui touche un passant laisse une trace blanche, il réagit et il riposte. Une auto qui arrive le fait sauter dans le banc de neige.
+- [ ] Une boule de neige qui touche un passant laisse une trace blanche, il réagit et il riposte. Une auto qui arrive le fait sauter dans le banc de neige. Une boule atteint aussi un enfant qui court ou se balance.
+- [ ] Les sept lieux de la section 29 sont au bon endroit, et aucune des 68 adresses n'a bougé.
+- [ ] Dehors, un saut monte à 1,6 m. On monte sur un banc de neige, sur son auto et, de là, sur le toit d'un bungalow. T en auto replace encore l'auto sur la rue.
+- [ ] Sauter au hasard contre vingt-cinq maisons, puis à chaque niveau de cinq intérieurs, ne fait jamais entrer dans un mur ni un volume plein, et ne coince jamais le joueur.
+- [ ] L'escalier de secours mène au toit des deux écoles. Recharger la page là-haut y ramène.
+- [ ] Chaque tour et le bateau se montent en marchant, sans sauter, et chaque glissade mène jusqu'en bas.
+- [ ] Au trampoline, Espace enfoncé fait monter à près de 6 m. À la balançoire, W mène à plus de 70 degrés et Espace fait atterrir à plus de 3 m.
 - [ ] Neuf minutes de partie simulée sur chaque patinoire sans joueur ni rondelle hors de la glace, avec des buts des deux côtés.
 - [ ] Douze secondes de patinage au hasard sans traverser bande, but ni joueur.
 - [ ] On fait le tour du campus à pied; l'horloge donne la bonne heure; aucun étudiant ne traverse la pelote.
@@ -533,7 +573,8 @@ Teste chaque étape dans un vrai navigateur, sans fenêtre visible, avec capture
 - [ ] Au garage, les cinq ailerons et les cinq motifs se posent sur les sept modèles sans flotter ni traverser la carrosserie. Rien n'est débité avant « Installer »; une pièce déjà achetée ne se paie pas deux fois; quitter sans installer ne change pas l'auto. Après un rechargement, les pièces sont encore là.
 - [ ] L'exemple hypothécaire de la section 9 donne 2 301 $ par mois.
 - [ ] Aucun chevauchement d'interface ni défilement horizontal aux trois tailles de la section 16, dans chaque mode.
-- [ ] Toutes les photos sont CC0, créditées et liées à leur source. Aucune ne vient d'un site d'annonces.
+- [ ] Aucun bâtiment n'est fermé : pour chaque porte, le bouton apparaît, on entre, toutes les pièces et toutes les actions sont accessibles à pied, et on ressort devant la même porte.
+- [ ] Toutes les photos et toutes les textures sont CC0, créditées et liées à leur source. Aucune ne vient d'un site d'annonces.
 - [ ] Le style est cohérent et t'est propre.
 
 ## 21. Épicerie IGA
@@ -609,13 +650,9 @@ Commerce inventé où on personnalise l'auto qu'on conduit. Pour en changer une 
 - Dans l'onglet Fumée, les roues arrière patinent et montrent la fumée choisie, sauf avec `prefers-reduced-motion`.
 - Les pièces changent l'apparence, pas la conduite. Elles se voient partout : sur la route, dans le catalogue et après un rechargement.
 
----
-
-À la fin, résume ce que tu as construit, ce que tu as testé et ce que tu n'as pas pu vérifier.
-
 ## 24. Agrandissement du village
 
-Le village passe de 20 à 71 carrefours, de 30 à 115 segments et de 200 à environ 670 terrains. **Règle d'or :** les carrefours, segments, terrains et tirages de la section 4 sont créés d'abord et ne changent pas; tout le reste s'ajoute après, avec son propre générateur (`rng(2027)`).
+Le village passe de 20 à 71 carrefours, de 30 à 115 segments et de 200 à environ 670 terrains, dont 33 cèdent leur place à un lieu. **Règle d'or :** les carrefours, segments, terrains et tirages de la section 4 sont créés d'abord et ne changent pas; tout le reste s'ajoute après, avec son propre générateur (`rng(2027)`).
 
 ### Rues
 
@@ -642,6 +679,8 @@ Même méthode qu'à la section 4, avec un pas plus large : Le Faubourg 25 m, Le
 ### Rue OLI Paquet
 
 **Uniquement des villas**, à vendre ou non, toutes avec un **spa** sur leur terrasse, à gauche de la maison vue de la rue : bassin rond de 3,5 m habillé de bois, eau turquoise éclairée, bulles, vapeur, marches, deux chaises longues, guirlande de lumières et paravent. Dans certains, une ou deux personnes se baignent en tuque. Un panneau à chaque bout de la rue. Écris le nom exactement ainsi : « OLI Paquet ».
+
+**On peut entrer dans les spas.** À pied, à côté du bassin, « Entrer dans le spa » (E) : on s'assoit dans l'eau, vue à la hauteur des yeux d'un baigneur, avec le message « Ahhh, l'eau est à 40 degrés ! A et D pour changer de place, E pour sortir ». Sauter dans le bassin fait asseoir aussi. E ou Espace fait ressortir à côté. Pendant la baignade, la carte de la maison se cache. Recharger la page garde le joueur dans l'eau.
 
 ### Les 58 nouvelles annonces
 
@@ -797,9 +836,151 @@ Embarquer sur la glace, c'est entrer dans le match : on remplace un joueur de l'
 ## 27. Passants et boules de neige
 
 - **Passants :** 30 personnes en manteau et tuque de couleurs variées marchent au bord des rues, dans les 150 m autour du joueur, et tournent aux carrefours. Elles s'arrêtent et saluent quand on se place devant elles à pied (« Allô ! », « Fait frette, hein ? »). Quand une auto arrive, elles sautent dans le banc de neige : on ne peut pas les frapper.
-- **Boule de neige :** à pied, clic ou B; 22 m/s, trajectoire en cloche, un petit point au centre pour viser. Elle éclate sur le sol, les murs, les arbres et les gens. Par-dessus la bande, elle peut atteindre les joueurs de hockey; à l'université, les étudiants.
-- **Réaction :** une bulle au-dessus de la tête (« Ayoye ! », « Bien visé ! », « Ma tuque ! »), de la neige collée au manteau pendant une vingtaine de secondes, puis une ou deux boules en retour si on est à moins de 24 m. Se faire toucher éclabousse l'écran de blanc pendant une seconde. Une boule qui tombe tout près : « Manqué ! ».
-- Dessine tous les passants avec quelques maillages instanciés : tête, tuque, manteau, bras et jambes.
+- **Boule de neige :** à pied, clic ou B; 22 m/s, trajectoire en cloche, un petit point au centre pour viser. Elle éclate sur le sol, les murs, les arbres et les gens. Par-dessus la bande, elle peut atteindre les joueurs de hockey; à l'université, les étudiants; dans les cours et les parcs, les enfants.
+- **Réaction :** une bulle au-dessus de la tête (« Ayoye ! », « Bien visé ! », « Ma tuque ! »), de la neige collée au manteau pendant une vingtaine de secondes, puis une ou deux boules en retour si on est à moins de 24 m et pas monté à plus de 1,5 m. Se faire toucher éclabousse l'écran de blanc pendant une seconde. Une boule qui tombe tout près : « Manqué ! ».
+- **Enfants :** ils rient (« Ha ha ha ! », « Encore ! », « Bataille ! ») et ne ripostent pas. Ceux qui courent s'arrêtent une seconde, les bras en l'air.
+- **Modelé :** de vrais personnages, pas des boîtes ni des boudins. Visage avec paupières, nez, lèvres et oreilles, trois têtes (homme, femme, enfant), plusieurs peaux, coiffures, barbes et lunettes. Vêtements d'hiver avec plis, coutures, capuchons, boutons et foulards; mains à cinq doigts, gants et bottes lacées. Une expression aimable au repos.
+- Les mêmes personnages servent partout : passants, élèves avec sac à dos, enfants, joueurs et gardiens de hockey avec leur équipement, partisans, skieurs, commis et clients de l'épicerie, vendeur, garagiste, conducteur visible au volant et baigneurs des spas.
+- **Mouvement :** genoux et coudes qui plient, pas qui suit la vitesse, tête qui se tourne vers ce qui se passe. Le bas du manteau s'ouvre avec les jambes, sans que la cuisse le traverse.
+- Dessine-les en pièces instanciées, avec trois niveaux de détail selon la distance. Vise environ 11 000 triangles par personne à quelques mètres et le détail complet seulement de tout près.
+
+## 28. Sauter et grimper
+
+**Espace**, ou le bouton « Sauter », fait sauter à pied, dans les maisons et à l'épicerie (**T** au sous-sol, où Espace part le disco). Le but est d'**accéder à des endroits** : bancs de neige, autos, galeries, toits, clôtures, modules de jeu. En auto, T garde son rôle : revenir sur la rue. En ski, il saute comme Espace. Il ne fait rien sur la glace ni au garage.
+
+| Règle | Dehors | Dans une maison |
+|---|---|---|
+| Vitesse de départ, avec une gravité de 14 m/s² | 6,7 m/s, donc 1,6 m de haut | 5,4 m/s, donc 1 m, ou moins sous un plafond bas |
+| Rebord à portée de main, au-dessus des pieds | 1,25 m | 0,95 m |
+| Marche montée sans sauter | 0,35 m | 0,25 m |
+| Dégagement demandé au-dessus des pieds | 1,6 m | 1,3 m |
+
+- **Grimper :** en l'air, si on avance vers un rebord à portée de main, assez plat et dégagé, le joueur s'y hisse tout seul en un tiers de seconde. Dehors, on atteint ainsi près de 2,9 m depuis le sol, et 2 m de plus depuis le toit de son auto.
+- **Appuis :** tout ce qui se voit et ne bouge pas peut porter le joueur, autos stationnées comprises. Lis les vrais triangles affichés à une dizaine de mètres autour de lui, range-les par cases et relis-les quand il s'éloigne. Sur une pente de plus de 50 degrés, on glisse vers le bas.
+- **Obstacles :** au sol, ceux de la section 7 suffisent. En l'air, en hauteur, dans une cour ou un parc, ce sont les vraies formes qui arrêtent.
+- **Élan :** en l'air, on garde sa vitesse et on peut corriger sa direction. Tomber ne blesse pas : la vue fléchit, un bruit sourd suit la force de la chute et la neige vole.
+- **Neige :** on se tient sur la neige de la section 25. Un banc de 0,8 m donne autant d'avance pour sauter.
+- **Toits :** ceux des bungalows, des canadiennes et des chalets s'atteignent par endroits depuis le sol; celui d'un cottage, depuis le toit de l'auto stationnée contre le mur.
+- **Spas de la rue OLI Paquet :** on peut sauter dedans : éclaboussures, puis « Ahhh, l'eau est à 40 degrés ! Saute vers le bord pour ressortir ».
+- **Patinoires :** passer par-dessus la bande fait embarquer dans le match.
+- **Maisons :** on monte sur les meubles. Murs, portes, escaliers et poteau du sous-sol restent infranchissables, et la tête s'arrête au plafond.
+- **Épicerie :** un petit saut sur place de 0,7 m, sans grimper.
+- Conseil en débarquant : « WASD pour marcher, Espace pour sauter et grimper, clic ou B pour lancer une boule de neige. E près de l'auto pour remonter ».
+
+## 29. Écoles, garderies et parcs
+
+Sept lieux inventés dans les nouveaux quartiers. On s'y promène à pied et on joue dans les modules; on n'entre pas dans les bâtiments.
+
+| Lieu | Rue | Carrefours (colonne, rangée) | Côté | Centre (x ; z) |
+|---|---|---|---|---|
+| École des Flocons | rue Principale Ouest | (−1, 1) à (0, 1) | sud | −296,7 ; −25,3 |
+| École du Verger | rue des Cardinaux | (−1, 4) à (0, 4) | nord | −305,6 ; 269,5 |
+| Garderie Les P'tits Flocons | rue du Quai Ouest | (−1, 2) à (0, 2) | sud | −304,1 ; 90,3 |
+| Garderie La Tuque à pompon | rue des Cardinaux | (1, 4) à (2, 4) | nord | −47,4 ; 243,6 |
+| Parc des Bouleaux | rue des Bouleaux | (0, −1) à (1, −1) | nord | −194,8 ; −323,3 |
+| Parc du Lac | rue du Quai Ouest | (−3, 2) à (−2, 2) | sud | −533,7 ; 71 |
+| Parc des Vergers | rang du Verger | (3, 5) à (4, 5) | nord | 175,6 ; 384,3 |
+
+Chacun est au milieu de son segment, le centre à 30 m de l'axe de la rue. Coordonnées locales : x le long de la rue, +z vers la rue, origine au centre, donc chaussée à z = 30. Le lieu va de z = −31 à 24, et jusqu'à x = ±30 pour une école, ±21 pour une garderie, ±25,5 pour un parc.
+
+**Place à faire :** calcule d'abord tous les terrains et place les 68 annonces. Libère ensuite les terrains dont le centre est à moins de 8,5 m de ces limites en x, entre z = −37 et 26 : 17 terrains, tous sans annonce. Enlève les arbres qui tombent dans un lieu, sans changer les autres tirages au sort. Ouvre les bancs de neige devant les entrées. La neige des lieux est tassée; sentiers, cours asphaltées et stationnements sont déneigés.
+
+### Les écoles
+
+- Corps principal de 36 × 13 m sur deux étages et gymnase de 17 × 17 m. Bandes de couleur sous les fenêtres, entrée sous un auvent à quatre colonnes de couleur, nom de l'école en grand sur la façade.
+- Devant : débarcadère relié à la rue par deux allées (x = ±20), autobus « Écoliers », panneau « Zone scolaire 30 », mât et drapeau.
+- Derrière, une cour clôturée : terrain asphalté de 29 × 15 m avec lignes et panier de basket, marelle, château, trois balançoires, dôme de grimpe, tourniquet, fort et bonhomme de neige.
+- **Escalier de secours** à l'arrière, avec un panneau « Toit » : il mène sur le toit, à 7,8 m.
+
+### Les garderies
+
+- Bâtiment d'un étage de 22 × 11 m, toit à deux pentes, fenêtres à cadres de couleur, entrée entre deux colonnes de blocs, stationnement avec deux autos.
+- La Tuque à pompon porte une tuque géante sur son toit. Les P'tits Flocons a un flocon géant, et trois gros blocs A, B et C à côté de la façade.
+- Cour clôturée à l'arrière : petite tour à glissade, maisonnette, trampoline, deux balançoires, trois chevaux à ressort, tuyau, fort et bonhomme de neige.
+
+### Les parcs
+
+- Environ 50 × 52 m, clôture basse, arche au nom du parc, sentiers, bancs, lampadaires et arbres.
+- Cinq balançoires, deux trampolines, dôme, tourniquet, deux bascules, maisonnette, tuyau, fort et bonhomme de neige, butte de neige de 1,2 m.
+- La pièce maîtresse change d'un parc à l'autre : un château au Parc des Bouleaux; un château à la tour de 4,6 m au Parc des Vergers; un **bateau de pirates** au Parc du Lac. Le bateau a un pont à 1,6 m, un escalier de poupe, une glissade sur le côté, une voile et un mât à échelons. En sautant d'une prise à l'autre, on atteint le nid-de-pie, à 4,7 m.
+
+### Les modules
+
+Ce sont de vraies formes solides, à l'échelle du joueur.
+
+- **Tours :** toit pointu, marches à l'arrière, glissade à l'avant. Plancher à 1,15 m à la garderie. Un château a deux tours, à 1,7 et 3,1 m, reliées par une passerelle, et un mur d'escalade à prises de couleur, assez incliné pour se monter en marchant.
+- **Glissades :** dès qu'on y met le pied, on s'assoit et on descend jusqu'au bout. Accélération de 9,5 × pente − 1,1 m/s², vitesse de 1,4 à 9 m/s : environ 5 m/s depuis 1,7 m, 8 depuis 4,6 m. T fait sauter en route.
+- **Balançoires :** pendule de 1,95 m. **E** à moins de 1,5 m d'un siège libre (« Se balancer »). W pousse dans le sens du mouvement, jusqu'à 77 degrés; S freine. E (« Descendre ») ou T fait sauter en gardant l'élan. Conseil : « Garde W pour prendre de l'élan, S pour ralentir. Espace pour sauter en plein vol ».
+- **Trampolines :** toile à 0,8 m du sol, rayon de 1,75 m. On rebondit tout seul; Espace enfoncé, chaque rebond monte plus haut, jusqu'à près de 6 m. Conseil : « Garde Espace enfoncé pour rebondir de plus en plus haut ».
+- **Les autres modules** sont immobiles; on peut grimper dessus.
+
+### Les enfants
+
+- 62 enfants et un adulte par lieu. Ils montent les marches et descendent les glissades en boucle, se balancent, sautent au trampoline et courent dans la cour. Une ou deux balançoires par lieu sont prises, les autres sont libres.
+- Taille : 64 à 76 % de celle d'un adulte, 52 à 60 % à la garderie. Manteaux et tuques variés, mêmes maillages instanciés que les passants, dessinés à moins de 210 m du joueur.
+- Un enfant qui court s'arrête et lève les bras quand le joueur arrive à 1,2 m. L'adulte se tourne vers lui à 7 m.
+
+## 30. Aéroport, avions et Port-Aurore
+
+- **Aéroport de Saint-Flocon**, à l'ouest du village, au bout du chemin de l'Aéroport : piste de 900 m éclairée, voie de circulation, tablier, aérogare vitrée sous un toit en vague, tour de contrôle, hangars, stationnement. Un bouton des annonces y conduit.
+- **Trois avions inventés**, compagnie fictive « Air Flocon », sans vraie marque : Harfang (hélice, 4 places), Outarde (deux hélices), Boréal 500 (réaction). E à côté d'un avion : il est placé au bout de la piste, face à l'autre ville.
+- **Pilotage indulgent.** L'avion se remet à plat tout seul, plane sans gaz en perdant de la hauteur et arrondit près du sol. On ne s'écrase que contre une montagne, un immeuble ou un arbre; un écrasement ou un plongeon ramène à l'aéroport le plus proche, avion réparé. Au bord du monde, l'avion fait demi-tour.
+- À l'écran : altitude, gaz, vitesse, flèche et distance vers l'autre ville, un conseil à la fois pour l'approche.
+- **Port-Aurore**, au bord de la mer, à environ 5 km : son propre aéroport, tours, quartiers de brique et de pierre, commerces, place avec patinoire et sapin illuminé, hôtel-château, grande roue qui tourne, port avec navires et grues, phare. On y marche et on y conduit; l'auto attend au stationnement de l'aéroport. Charge cette ville seulement à l'embarquement.
+- Un trajet complet dure environ une minute. Une partie reprise à Port-Aurore y redémarre.
+
+## 31. Jour et nuit
+
+- N, ou un bouton : la nuit tombe en quelques secondes en passant par un coucher de soleil, et le choix est retenu.
+- La nuit : lune, étoiles, aurores boréales au nord, fenêtres allumées, lampadaires, vitrines, bords de piste, phares et feux arrière. À l'intérieur des maisons, il fait nuit dehors et les lampes éclairent les pièces.
+- Le jour ne doit rien coûter de plus : pas une lampe calculée quand il fait clair. La nuit, évite une vraie lumière 3D par lampadaire : peins toutes les flaques de lumière dans une image vue du dessus que les matières relisent.
+
+## 32. Ferme, animalerie et compagnons
+
+- **Ferme des Flocons**, rang du Verger : maison de ferme, grange, silo, clôtures toutes fermées. Vaches, chevaux, moutons, cochons dans leur enclos et poules se promènent, broutent et picorent. On peut les flatter.
+- **Animalerie Pattes et plumes**, rue Principale : on y entre à pied. Quatre chiens, quatre chats et quatre oiseaux attendent dans des enclos propres, chacun avec un nom, un caractère et un prix (60 à 900 $). E ouvre la fiche, un bouton confirme l'adoption.
+- L'animal adopté suit à pied, s'assoit dans l'auto, entre dans les maisons et reste après un rechargement. On peut lui donner un nom et le laisser à la maison.
+- **Modèles.** Sculpte les animaux en volumes continus, avec squelette et pelage; les oiseaux ont des plumes posées une à une qui se chevauchent. Pas d'assemblage visible de boules et de boîtes. Garde une version légère au-delà de 7 m.
+
+## 33. Lois de la physique, vol d'autos et Comète
+
+- **Physique.** Poteaux, arrêts, clôtures, bacs, bornes-fontaines, bonshommes de neige et autos stationnées ont une masse, une résistance et un frottement. Un choc renverse, casse ou pousse selon l'énergie; l'auto perd la quantité de mouvement qu'elle donne et sa carrosserie se bosselle. Un gros arbre ou un mur arrête net.
+- **Vol d'autos.** À pied, E à côté d'une auto stationnée la vole : l'alarme sonne, le propriétaire crie, la neige du toit s'envole avec la vitesse. L'auto du joueur reste où elle est, un point orange la montre sur la carte. Au-delà de trois autos volées, la plus ancienne retourne chez elle.
+- **Comète**, au concessionnaire : 500 km/h, 1 000 000 000 $. Les collisions restent justes à cette vitesse (découpe le déplacement en petits pas).
+
+## 34. Police, hôpital, centre d'achat et magasins de jouets
+
+Chaque lieu a sa façade, son stationnement déneigé avec quelques autos, un bouton dans « À voir aussi », un dessin sur la carte et un intérieur où l'on marche. E entre, agit et sort. Charge un intérieur seulement quand on y entre et libère-le à la sortie.
+
+- **Poste de police**, rue Principale : accueil avec sergent, avis de recherche drôles, bureau des enquêtes, salle d'interrogatoire, deux cellules. Le sergent réclame 500 $ par auto volée. On peut s'enfermer dans la cellule libre : la porte bloque vraiment et se rouvre après six secondes. Un prisonnier jase dans l'autre. Deux autos de police dehors, bande bleue et gyrophares; on peut les voler, et les gyrophares clignotent.
+- **Hôpital**, rue du Quai, enseigne H blanc sur bleu : accueil et salle d'attente, urgence (le médecin fait un examen), radiologie (un squelette s'allume sur l'écran), corridor et quatre chambres avec lits, moniteurs animés et patients. Une ambulance dehors, qu'on peut voler aussi. N'utilise pas de croix rouge : c'est un emblème protégé.
+- **Carrefour Saint-Flocon**, chemin des Épinettes : hall vitré, fontaine animée où lancer une pièce, trois comptoirs de restauration et quatre boutiques (jouets, mode, sports, électronique).
+- **Cinq boutiques de jouets** réparties dans le village, chacune avec ses couleurs, un ourson sur le toit et un petit train qui tourne. Douze jouets à acheter (8 à 45 $), modélisés en rondeur : ourson, canard, camion, dinosaure, fusée, robot, locomotive, avion, ballon, toupie, licorne, blocs. Le jouet choisi se voit dans la main, dedans comme dehors, et la collection est retenue.
+
+## 35. Tous les bâtiments s'ouvrent
+
+Aucune porte n'est un décor : tout bâtiment fermé du village et de Port-Aurore a un intérieur. On y entre avec E, à pied devant la porte ou en auto arrêtée devant la façade. Le bouton rouge nomme toujours l'endroit (« Entrer au 214, rue du Phare », « Entrer dans l'église »).
+
+- **Maisons ordinaires (536).** Même générateur d'intérieurs que les maisons à vendre, avec un plan et un décor tirés de l'adresse : la même porte mène toujours à la même maison. Couleurs tirées de la façade. Un habitant s'y trouve, avec un prénom, une allure et trois répliques, et répond à « Parler à… ». Pas de fiche, pas de prix, pas de récompense.
+- **Commerces.** Un décor par métier (au moins : dépanneur, café, quincaillerie, boulangerie, pâtisserie, pharmacie, casse-croûte, coiffure, barbier, librairie, boucherie, poissonnerie, fromagerie, fleuriste, cordonnerie, dentiste, friperie, bar, notaire, banque, épicerie, musique, galerie, hôtel, vélos, crémerie, jeux, bijouterie, cinéma). L'enseigne choisit le décor. Chacun a un commis qui répond, des clients et un petit achat.
+- **Grands lieux du village.** Église (bancs, vitraux, orgue, cloche à sonner); université BOBINE (hall avec bobine géante, amphithéâtre, bibliothèque, laboratoire); écoles (corridor à casiers, classe, local d'arts, gymnase avec panier à lancer); garderies (salle de jeux, sieste, cuisine); laiterie de la ferme; salle de montre du concessionnaire avec deux vraies autos du jeu et le catalogue; atelier de mécanique; cabane à patins; 22 cabanes à pêche où l'on pêche des poissons qui se vendent; cabanons derrière les maisons; chalet au pied du mont, où l'on entre en skis et d'où l'on ressort en skis.
+- **Aéroports.** Aérogare à deux portes : on entre côté ville, on ressort côté piste, et l'inverse. Comptoirs, tableau des départs, carrousel à bagages qui tourne, café. Tour de contrôle avec la vraie vue d'en haut. Hangar de l'aéroclub avec un biplan.
+- **Port-Aurore (377 immeubles).** Une enseigne au rez-de-chaussée ouvre sur son commerce. Ailleurs, un hall avec concierge et un ascenseur jusqu'au dernier étage : un appartement habité ou un bureau, avec la vraie vue de la ville à cette hauteur. L'hôtel-château et le phare s'ouvrent aussi.
+
+La vue par les fenêtres est prise dans la vraie ville, à la hauteur de la pièce, de jour comme de nuit. Les plans ne se chargent qu'à la première porte ouverte. Entrer prend environ une seconde, et la mémoire ne grossit pas d'une visite à l'autre. Un rechargement ramène dans la même pièce, au même étage.
+
+## 36. Mise en ligne
+
+Facultatif : il faut un dépôt GitHub et un compte Azure. Ne crée aucune ressource et ne rends rien public sans l'accord de la personne.
+
+- **Azure Static Web Apps**, plan gratuit, alimenté par un workflow GitHub Actions, sans étape de build. N'envoie que les fichiers du site : ni documentation, ni fichiers cachés.
+- Un envoi sur `main` remplace le site, sauf si seuls des fichiers `.md` ont changé. Une demande de fusion crée une copie de test à une adresse à part, effacée à la fermeture. On peut aussi relancer la mise en ligne à la main.
+- Avant l'envoi, vérifie la syntaxe de chaque module et la présence de chaque fichier demandé, **majuscules comprises** : Azure les distingue dans les noms de fichiers, un Mac non.
+- Épingle les actions à un commit précis, donne au workflow des droits de lecture seulement et garde le jeton de déploiement dans un secret GitHub, jamais dans le code.
+
+---
+
+À la fin, résume ce que tu as construit, ce que tu as testé et ce que tu n'as pas pu vérifier.
 
 ## Annexe A. Sources des photos CC0
 

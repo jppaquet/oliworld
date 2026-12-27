@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { thing, hold } from './physics.js';
+import { MAT } from './matter.js';
+import { calmDown } from './house.js';
 import { Builder, G, rng } from './build.js';
 import { people } from './walkers.js';
 /* Écoles, garderies et parcs (noms inventés). Chaque lieu a son repère: x le long de la rue, +z vers la rue, chaussée à z=30.
@@ -36,7 +39,7 @@ export function buildKids(scene,b,flat,sites,{win,door,roofX,spruce,maple,parked
     { const L=Math.hypot(1.7,1.75),a=Math.atan2(1.7,1.75); sub(-1.2,0,Math.PI/2,()=>{ m.box(0,.85-.06,-.9,1.7,.1,L,GRN,0,-a); for(let i=0;i<11;i++){const t=.1+.8*(i/10);m.add(G.pebble,(i*.618%1-.5)*1.4,1.7*(1-t)+.02,-.03-1.75*t,.17,.12,.17,[RED,YEL,WHITE,ORA][i%4]);} }); }
     for(const [S,h,o] of [[A,1.7,0],[B,h2,D]]) kidSlide(S,h,o,o?1:-1); });
   const kidSlide=(S,h,o,side)=>{ const run=S.run,p=[W(o,.08,-1.3-run),W(o,h,-1.05),W(o,h,.95)],q=[W(o+side*2.6,.08,1.2+h*1.55+1.4),W(o+side*2.6,.08,-1.9-run)]; kid('slide',{path:[...p,...S.slide.p.slice(2),S.slide.end,...q],from:3,to:2+S.slide.p.length-1}); };
-  const ship=(x,z,ry)=>sub(x,z,ry,()=>{ const h=1.6; for(let i=0;i<6;i++){const y=.16+i*.27,l=8.6+i*.32; for(const k of [-1,1])m.box(-.3,y,k*(1.25+i*.05),l-1.4,.25,.12,i%2?DARK:0x7d5638); m.box(-l/2+.4,y,0,.14,.25,2.6+i*.1,i%2?DARK:0x7d5638); for(const k of [-1,1])m.box(l/2-.62,y,k*.66,.12,.25,1.9,i%2?DARK:0x7d5638,k*-.78); }
+  const ship=(x,z,ry)=>sub(x,z,ry,()=>{ const h=1.6; for(let i=0;i<6;i++){const y=.16+i*.27,l=8.6+i*.32; for(const k of [-1,1])m.box(-.3,y,k*(1.25+i*.05),l-1.4,.25,.12,i%2?DARK:0x7d5638); if(i<2)m.box(-l/2+.4,y,0,.14,.25,2.6+i*.1,i%2?DARK:0x7d5638); else for(const k of [-1,1])m.box(-l/2+.4,y,k*(1.02+i*.025),.14,.25,.56+i*.05,i%2?DARK:0x7d5638); /* poupe ouverte pour l'escalier */ for(const k of [-1,1])m.box(l/2-.62,y,k*.66,.12,.25,1.9,i%2?DARK:0x7d5638,k*-.78); }
     m.box(-.3,h-.07,0,8.2,.14,2.7,WOOD); m.box(4.1,h-.07,0,1.3,.14,1.4,WOOD); for(const k of [-1,1])for(const [a,l] of k>0?[[-2.6,3.4],[2.1,3.4]]:[[-.3,8]]){m.box(a,h+.85,k*1.4,l,.09,.12,YEL);for(let i=0;i<=l/.85;i++)m.box(a-l/2+i*.85,h+.42,k*1.4,.08,.8,.08,DARK);} for(const k of [-.95,.95])m.box(-4.35,h+.85,k,.12,.09,.7,YEL).box(-4.35,h+.42,k,.08,.8,.08,DARK);
     // mât, échelons, nid-de-pie et voile
     m.add(TUB,-.4,3.6,0,.26,7.2,.26,DARK); for(let i=0;i<9;i++)m.box(-.4,h+.3+i*.33,.22,.62,.06,.08,YEL); m.add(TUB,-.4,h+3.05,0,1.7,.12,1.7,WOOD); for(let i=0;i<10;i++){const a=i/10*6.283;if(Math.abs(a-Math.PI/2+Math.PI/2)<.5||a>5.8)continue;m.box(-.4+Math.sin(a)*.8,h+3.4,Math.cos(a)*.8,.07,.65,.07,RED);} m.box(1.5,4.9,0,.07,2.4,2.6,0xf4efe2).box(1.52,4.9,0,.075,.5,2.62,RED).box(1.5,6.15,0,.12,.12,3,DARK).box(.55,6.15,0,1.9,.1,.1,DARK); m.box(-.95,6.9,0,1.05,.6,.04,0x23262f);
@@ -53,7 +56,7 @@ export function buildKids(scene,b,flat,sites,{win,door,roofX,spruce,maple,parked
   const tuyau=(x,z,ry,col=ORA)=>sub(x,z,ry,()=>{ for(let i=-1;i<=1;i++){m.add(TUB,i*1.05,.8,0,1.6,.96,1.6,i?col:YEL,0,0,Math.PI/2);} for(const k of [-1,1])m.add(TUB,k*1.55,.8,0,1.3,.06,1.3,0x23262f,0,0,Math.PI/2); block(0,0,1.6,.75); });
   const fort=(x,z,ry)=>sub(x,z,ry,()=>{ for(let j=0;j<3;j++)for(let i=0;i<9-j%2;i++){const a=-1.25+(i+j%2*.5)*.312,q=2.7;if(j===2&&i%2)continue;m.box(Math.sin(a)*q,.24+j*.44,Math.cos(a)*q,.84,.43,.5,j%2?0xe9eefb:SNOW,a);} for(let i=0;i<7;i++)m.add(G.ball,-.5+(i%3)*.26,.14+(i>5?.2:0),(i/3|0)*.24,.26,.26,.26,WHITE); for(const a of [-1,-.5,0,.5,1])post(Math.sin(a)*2.7,Math.cos(a)*2.7,.35); });
   const banc=(x,z,ry)=>sub(x,z,ry,()=>{ m.box(0,.46,0,1.9,.08,.5,WOOD).box(0,.86,-.24,1.9,.4,.07,WOOD).box(0,.52,.03,1.7,.05,.36,SNOW); for(const k of [-.75,.75])m.box(k,.22,0,.09,.44,.46,IRON); block(0,0,.95,.3); });
-  const lampe=(x,z)=>{ m.add(G.cyl,x,1.8,z,.14,3.6,.14,IRON).box(x,.12,z,.4,.24,.4,IRON); b.glow.add(G.ball,x,3.75,z,.5,.5,.5,0xffe2ae); post(x,z,.2); };
+  const lampe=(x,z)=>{ const p=W(x,0,z),o=hold(round(p[0],p[2],.2),thing('lampe',p[0],p[2],ang,.2,4,.2)); m.tag(o); b.glow.tag(o); m.add(G.cyl,x,1.8,z,.14,3.6,.14,IRON).box(x,.12,z,.4,.24,.4,IRON); b.glow.add(G.ball,x,3.75,z,.5,.5,.5,0xffe2ae); m.tag(); b.glow.tag(); };
   const bonhomme=(x,z,ry)=>sub(x,z,ry,()=>{ m.add(G.ball,0,.5,0,1.2,1.1,1.2,SNOW).add(G.ball,0,1.3,0,.86,.8,.86,SNOW).add(G.ball,0,1.88,0,.56,.54,.56,SNOW).add(G.cone,0,1.88,.4,.09,.38,.09,ORA,0,Math.PI/2).box(0,1.6,0,.6,.12,.6,RED); for(const k of [-.1,.1])m.box(k,1.98,.25,.06,.06,.05,0x23262f); m.add(G.ball,0,2.12,0,.6,.36,.6,BLUE).add(G.ball,0,2.36,0,.2,.2,.2,WHITE); post(0,0,.5); });
   const panier=(x,z,ry)=>sub(x,z,ry,()=>{ m.box(0,1.55,-.5,.16,3.1,.16,IRON).box(0,3.05,-.3,.12,.12,.5,IRON).box(0,3.2,-.02,1.7,1.1,.07,WHITE).box(0,3.05,.02,.6,.45,.03,RED); for(let i=0;i<8;i++){const a=i/8*6.283,c=(i+1)/8*6.283;tube([Math.sin(a)*.24,2.85,.3+Math.cos(a)*.24],[Math.sin(c)*.24,2.85,.3+Math.cos(c)*.24],.035,ORA);} post(0,-.5,.2); });
   const marelle=(x,z)=>{ const c=[RED,YEL,BLUE,WHITE]; [[0],[0],[-.35,.35],[0],[-.35,.35],[0],[0]].forEach((r,i)=>r.forEach((u,k)=>flat.box(x+u,.068,z+i*.68,.62,.012,.6,c[(i+k)%4]))); };
@@ -67,7 +70,7 @@ export function buildKids(scene,b,flat,sites,{win,door,roofX,spruce,maple,parked
 
   /* ---------- lieux ---------- */
   const ecole=P=>{ const {wall,a,c,roof='#0b4ea2'}=P.look, FRONT=13;
-    m.box(-8,.3,6.5,36.2,.6,13.2,0x9a98a0); b.side.box(-8,3.95,6.5,36,6.7,13,wall); m.box(-8,7.42,6.5,36.6,.5,13.6,WHITE).box(-8,7.72,6.5,36,.16,13,SNOW); m.box(18.6,.3,4.5,17.2,.6,17.2,0x9a98a0); b.side.box(18.6,4.5,4.5,17,7.9,17,c); m.box(18.6,8.6,4.5,17.6,.5,17.6,WHITE).box(18.6,8.9,4.5,17,.16,17,SNOW); m.box(-8,3.95,6.5,36.1,.24,13.1,WHITE);
+    m.box(-8,.3,6.5,36.2,.6,13.2,0x9a98a0); b.side.as(MAT.brick).box(-8,3.95,6.5,36,6.7,13,calmDown(wall,.75,.85)).as(); m.box(-8,7.42,6.5,36.6,.5,13.6,WHITE).box(-8,7.72,6.5,36,.16,13,SNOW); m.box(18.6,.3,4.5,17.2,.6,17.2,0x9a98a0); b.side.as(MAT.stucco).box(18.6,4.5,4.5,17,7.9,17,calmDown(c,.7,.92)).as(); m.box(18.6,8.6,4.5,17.6,.5,17.6,WHITE).box(18.6,8.9,4.5,17,.16,17,SNOW); m.box(-8,3.95,6.5,36.1,.24,13.1,WHITE);
     const pal=[a,YEL,GRN,ORA]; for(let i=0;i<11;i++){ const x=-24.2+i*3.24; for(const y of [2.2,5.75]){ if(Math.abs(x+8)>4.4){ win(b,x,y,FRONT,2.1,1.5,WHITE); m.box(x,y-1.2,FRONT+.05,2.2,.46,.08,pal[(i+(y>3?1:0))%4]); } if(y<3||x<-7||x>5)win(b,x,y,0,2.1,1.5,WHITE,undefined,Math.PI); } }
     for(const y of [2.2,5.75])for(const z of [3.6,9.4])win(b,-26,y,z,1.9,1.5,WHITE,undefined,-Math.PI/2); for(const x of [12.6,16.6,20.6,24.6])win(b,x,6.9,FRONT,2.6,1.1,WHITE); for(const [x,y,r,q] of [[14.2,3.2,3,a],[18.4,3.9,2.4,YEL],[21.9,2.7,2.9,GRN],[24.7,4.3,1.6,ORA]])m.add(TUB,x,y,FRONT+.03,r,.1,r,q,0,Math.PI/2); sign('Gymnase',18.6,5.55,FRONT+.1,4.4,.8,roof);
     // entrée: auvent, colonnes de couleur, portes doubles, nom de l'école
@@ -113,7 +116,8 @@ export function buildKids(scene,b,flat,sites,{win,door,roofX,spruce,maple,parked
     else if(o.t==='jump'){ const T=.95,k=((t+o.ph)%T)/T; o.x=o.at[0]+Math.sin(o.ph)*.3;o.z=o.at[2]+Math.cos(o.ph)*.3;o.y=.8+4*k*(1-k)*1.15;o.a=o.ph+t*.6;o.up=-2.4*(4*k*(1-k));o.both=true; }
     else if(o.t==='swing'){ const s=o.s; s.th=Math.sin(t*2.1+o.ph)*.72; const l=SEAT-.02,q=Math.sin(s.th)*l; o.x=s.p[0]+Math.sin(s.a)*q;o.z=s.p[2]+Math.cos(s.a)*q;o.y=s.p[1]-Math.cos(s.th)*l-.72*o.scale;o.a=s.a;o.tilt=-s.th;o.sit=true;o.up=-1.9;o.both=true; } };
   let shown=[]; const has=(q,x,z,e=0)=>{const dx=x-q.x,dz=z-q.z,c=Math.cos(q.ry),s=Math.sin(q.ry),u=dx*c-dz*s,v=dx*s+dz*c;return Math.abs(u)<q.hw+e&&v>-31-e&&v<24+e;}, near=q=>Math.hypot(q.x-here.x,q.z-here.z)<210; let here={x:1e6,z:1e6},first=true;
-  Object.assign(out,{ sites, has, zone:(x,z)=>sites.some(q=>has(q,x,z)), get shown(){return shown;},
+  Object.defineProperty(out,'shown',{get:()=>shown,enumerable:true}); // les enfants visibles changent sans cesse: Object.assign n'en garderait qu'une copie vide
+  Object.assign(out,{ sites, has, zone:(x,z)=>sites.some(q=>has(q,x,z)),
     // p: joueur {x,z,foot}; still: mouvement réduit, les enfants gardent la pose
     tick(dt,p,t,still){ here=p; shown=out.kids.filter(o=>near(o.P)); if(!shown.length&&!first&&!out.swings.some(s=>s.ride))return crowd.draw([]); for(const o of shown){ live(o,still?0:dt,p,still?o.ph:t); o.px=o.x;o.pz=o.z; } if(first)for(const o of out.kids)if(!shown.includes(o))live(o,0,p,0); first=false; for(const s of out.swings)if(!s.ride&&!s.kid)s.th=(s.th+(s.v||0)*dt)*Math.exp(-dt*.8),s.v=(s.v-s.th*5*dt)*Math.exp(-dt*.5); crowd.draw(shown); hang(); },
     // balançoire occupée par le joueur: push de -1 à 1

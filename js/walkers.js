@@ -1,38 +1,29 @@
 import * as THREE from 'three';
 import { Builder, G, rng, canvasTex } from './build.js';
+import { people } from './gens.js';
+export { people };
 /* Les passants marchent au bord des rues, autour du joueur seulement. Une boule de neige les fait réagir, et ils répliquent.
    Les boules de neige volent en cloche et éclatent sur ce qu'elles touchent. */
 const COUNT=30, COATS=[0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0x8c2459,0xe07a3f,0x5a4a8a,0xf1ede4,0x2f6f8f,0x7a3b32], HATS=[0xffffff,0xf2c84b,0xd92f27,0x7fc4e8,0x14264a,0x3f7f6a,0xe8a0b4], SKIN=[0xe8b796,0xc98f6b,0x8d5a3c,0xf0c9ab];
 const KID=['Ha ha ha !','Encore !','Raté… ah non !','Bataille !','Moi aussi j’en veux !'];
 const HIT=['Hé !','Ayoye !','Bien visé !','Ha ha ha !','Ma tuque !','C’est la guerre !'], BACK=['Attrape ça !','À mon tour !','Tiens, toi !'], MISS=['Manqué !','Trop court !','Essaie encore !'], HI=['Bonjour !','Allô !','Belle journée !','Fait frette, hein ?'];
 
-/* Petite foule dessinée en instances. draw(liste): {px,pz,y,a,sw,up,tilt,sit,scale,coat,hat,skin} */
-export function people(scene,COUNT){
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true}), geo=f=>{const b=new Builder();f(b);return b.mesh(mat).geometry;}, W=0xffffff;
-  const inst=(g,n=COUNT)=>{const m=new THREE.InstancedMesh(g,mat,n);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.setColorAt(0,new THREE.Color());scene.add(m);return m;};
-  const parts={ coat:inst(geo(b=>b.box(0,1.13,0,.5,.7,.31,W).box(0,.84,0,.53,.16,.34,0xe6e6e6).box(0,1.13,.16,.03,.66,.01,0xb8b8b8))), hat:inst(geo(b=>b.add(G.ball,0,1.82,0,.36,.28,.36,W).add(G.ball,0,1.99,0,.13,.13,.13,0xf4f4f4).box(0,1.46,0,.4,.13,.36,W).box(.12,1.28,.17,.11,.32,.05,W))), skin:inst(geo(b=>b.add(G.ball,0,1.71,0,.32,.36,.32,W))),
-    eyes:inst(geo(b=>{for(const x of [-.065,.065])b.box(x,1.725,.152,.035,.045,.03,0x23262f);})), leg:inst(geo(b=>b.box(0,-.38,0,.18,.76,.21,0x2f3a55).box(0,-.76,.05,.19,.14,.33,0x23252c)),COUNT*2), arm:inst(geo(b=>b.box(0,-.27,0,.14,.56,.18,W).add(G.ball,0,-.6,0,.17,.19,.17,0xe8e8e8)),COUNT*2) };
-  const M=new THREE.Matrix4(),B=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(0,0,0,'YXZ'),P=new THREE.Vector3(),S=new THREE.Vector3(1,1,1),ONE=new THREE.Vector3(1,1,1),C=new THREE.Color();
-  return { parts, draw(list,each){ let n=0; for(const o of list){ if(n>=COUNT)break; B.compose(P.set(o.px,o.y,o.pz),Q.setFromEuler(E.set(o.tilt||0,o.a,0)),S.setScalar(o.scale||1));
-        for(const k of ['coat','hat','skin','eyes'])parts[k].setMatrixAt(n,B); parts.coat.setColorAt(n,C.setHex(o.coat)); parts.hat.setColorAt(n,C.setHex(o.hat)); parts.skin.setColorAt(n,C.setHex(o.skin)); parts.eyes.setColorAt(n,C.setHex(0xffffff));
-        for(const [j,e] of [[0,-1],[1,1]]){ parts.leg.setMatrixAt(n*2+j,M.compose(P.set(e*.13,.82,0),Q.setFromEuler(E.set(o.sit?-1.35:e*o.sw,0,0)),ONE).premultiply(B)); parts.leg.setColorAt(n*2+j,C.setHex(0xffffff)); parts.arm.setMatrixAt(n*2+j,M.compose(P.set(-e*.325,1.42,0),Q.setFromEuler(E.set((j||o.both?o.up||0:0)-e*o.sw*.8,0,-e*.1)),ONE).premultiply(B)); parts.arm.setColorAt(n*2+j,C.setHex(o.coat)); }
-        each?.(o,B); n++; }
-      for(const k in parts){const m=parts[k],c=k==='leg'||k==='arm'?n*2:n;m.count=c;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;} } }; }
-
 export function makeWalkers(scene,{nodes,edges,burst}){
-  const R=rng(606), pick=a=>a[Math.floor(R()*a.length)], at=nodes.map(()=>[]); edges.forEach(e=>{at[e.a].push(e);at[e.b].push(e);});
+  const R=rng(606), pick=a=>a[Math.floor(R()*a.length)], at=[], grow=()=>{at.length=0;nodes.forEach(()=>at.push([]));edges.forEach(e=>{at[e.a].push(e);at[e.b].push(e);});}; grow();
   const crowd=people(scene,COUNT);
   const white=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x566080}), balls=new THREE.InstancedMesh(G.ball,white,24); balls.frustumCulled=false; balls.castShadow=true; balls.count=0; scene.add(balls); const splat=new THREE.InstancedMesh(G.ball,white,COUNT); splat.frustumCulled=false; splat.count=0; scene.add(splat);
-  const spot=(e,side,end)=>{ const A=nodes[e.a],t=end?e.len-9:9; return {x:A.x+e.dx*t-e.dz*side*4.75,z:A.z+e.dz*t+e.dx*side*4.75}; };
+  const spot=(e,side,end)=>{ const A=nodes[e.a],t=end?e.len-9:9; const w=e.walk||4.75;return {x:A.x+e.dx*t-e.dz*side*w,z:A.z+e.dz*t+e.dx*side*w}; };
   const L=Array.from({length:COUNT},(_,i)=>({i,x:1e6,z:1e6,a:0,ph:R()*6,v:1.1+R()*.5,coat:pick(COATS),hat:pick(HATS),skin:pick(SKIN),dodge:0,mood:0,snow:0,shy:0,wait:0,throwIn:0,left:0,lift:0,greet:0}));
   // avance vers le prochain coin de rue, puis en choisit un autre
   const aim=o=>{ const p=spot(o.e,o.side,o.dir>0); o.tx=p.x; o.tz=p.z; };
   const next=o=>{ if(o.cross){o.cross=false;aim(o);return;} const n=o.dir>0?o.e.b:o.e.a,l=at[n],e=l.length>1?pick(l.filter(e=>e!==o.e)):o.e; o.dir=e.a===n?1:-1; o.e=e; o.side=R()<.5?1:-1; const p=spot(e,o.side,o.dir<0); o.tx=p.x; o.tz=p.z; o.cross=true; };
-  const place=(o,x,z,near)=>{ for(let k=0;k<30;k++){ const e=edges[Math.floor(R()*edges.length)],A=nodes[e.a],t=12+R()*Math.max(1,e.len-24),side=R()<.5?1:-1,px=A.x+e.dx*t-e.dz*side*4.75,pz=A.z+e.dz*t+e.dx*side*4.75,d=Math.hypot(px-x,pz-z); if(d>150||d<(near?14:85))continue; Object.assign(o,{x:px,z:pz,e,side,dir:R()<.5?1:-1,cross:false,mood:0,snow:0,left:0,throwIn:0,dodge:0}); aim(o); o.a=Math.atan2(o.tx-px,o.tz-pz); return; } o.x=o.z=1e6; };
+  // seules les rues proches comptent, et pas plus de cinq passants par rue: pas de foule sur un chemin désert
+  const pool={x:1e9,z:0,l:[]}, close=(x,z)=>{ if(Math.hypot(pool.x-x,pool.z-z)>25||pool.n!==edges.length){ pool.x=x;pool.z=z;pool.n=edges.length; pool.l=edges.filter(e=>{ if(e.quiet)return false; const A=nodes[e.a],t=Math.max(0,Math.min(e.len,(x-A.x)*e.dx+(z-A.z)*e.dz)); return Math.hypot(A.x+e.dx*t-x,A.z+e.dz*t-z)<140; }); } return pool.l; };
+  const place=(o,x,z,near)=>{ const l=close(x,z); if(o.i<l.length*5)for(let k=0;k<30;k++){ const e=l[Math.floor(R()*l.length)],A=nodes[e.a],t=12+R()*Math.max(1,e.len-24),side=R()<.5?1:-1,w=e.walk||4.75,px=A.x+e.dx*t-e.dz*side*w,pz=A.z+e.dz*t+e.dx*side*w,d=Math.hypot(px-x,pz-z); if(d>150||d<(near?14:85))continue; Object.assign(o,{x:px,z:pz,e,side,dir:R()<.5?1:-1,cross:false,mood:0,snow:0,left:0,throwIn:0,dodge:0}); aim(o); o.a=Math.atan2(o.tx-px,o.tz-pz); return; } o.x=o.z=1e6; };
   const labels={}, label=t=>labels[t]??=new THREE.SpriteMaterial({map:canvasTex(384,112,(g,w)=>{g.font='800 50px Overpass,Arial';const l=Math.min(w-16,g.measureText(t).width+56),x=(w-l)/2;g.fillStyle='#fff';g.beginPath();g.roundRect(x,6,l,76,30);g.fill();g.beginPath();g.moveTo(w/2-16,80);g.lineTo(w/2,108);g.lineTo(w/2+16,80);g.fill();g.fillStyle='#14264a';g.textAlign='center';g.fillText(t,w/2,62,l-36);}),transparent:true,depthWrite:false,fog:false,toneMapped:false});
   const talk=Array.from({length:6},()=>{const s=new THREE.Sprite(label('Hé !'));s.visible=false;s.center.set(.5,0);s.renderOrder=4;scene.add(s);return {s,o:null,t:0};}); const say=(o,t)=>{ const b=talk.find(b=>b.o===o)||talk.reduce((a,b)=>a.t<b.t?a:b); b.o=o;b.t=2.3;b.s.material=label(t); };
   const air=[], M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(1,1,1); let filled=false, was=null;
-  const api={ L,air,say,on:null,extra:null,solid:null,
+  const api={ L,air,say,grow,on:null,extra:null,solid:null,
     throwFrom(x,y,z,vx,vy,vz,by=null){ if(air.length<24)air.push({x,y,z,vx,vy,vz,by,t:0}); },
     reset(){ filled=false; },
     // at: joueur {x,z,foot}, car: auto {x,z,vx,vz}, others: autres personnes qu'on peut toucher [{x,z,o}]

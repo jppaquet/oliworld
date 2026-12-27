@@ -20,7 +20,7 @@ export function makeSurface(){
   const each=(x,z,f)=>{ const i=Math.floor((x-ox)/CELL),j=Math.floor((z-oz)/CELL); if(i<0||j<0||i>=N||j>=N)return; for(const k of cells[j*N+i]){ const ax=T[k],az=T[k+1],bx=T[k+2],bz=T[k+3],cx=T[k+4],cz=T[k+5],p=(bx-ax)*(z-az)-(bz-az)*(x-ax),q=(cx-bx)*(z-bz)-(cz-bz)*(x-bx),r=(ax-cx)*(z-cz)-(az-cz)*(x-cx); if((p<-1e-6||q<-1e-6||r<-1e-6)&&(p>1e-6||q>1e-6||r>1e-6))continue; f(T[k+6]*x+T[k+7]*z+T[k+8],T[k+9],k); } };
   const ring=(r,n,o=0)=>Array.from({length:n},(_,i)=>[Math.sin(i/n*6.2832+o)*r,Math.cos(i/n*6.2832+o)*r]), FEET=[[0,0],...ring(.16,4,.4)], BODY=[[0,0],...ring(.12,4),...ring(.25,8,.2)], SLIM=[[0,0],...ring(.12,5)];
   const api={ stale:true, get size(){return T.length/10;},
-    fix(root){ still=list(root); }, // ce qui ne bouge pas
+    fix(root){ still=list(root); }, more(l){ still.push(...l); api.stale=true; }, // ce qui ne bouge pas
     sync(x,z,extra=[],visibleOnly=true){ if(!api.stale&&at&&Math.hypot(x-at[0],z-at[1])<4.5)return false; api.stale=false; at=[x,z]; ox=x-R; oz=z-R; T=[]; for(const c of cells)c.length=0;
       for(const o of [...still,...extra.flatMap(list)]){ if(visibleOnly&&!shows(o))continue; if(o.isInstancedMesh){ for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.premultiply(o.matrixWorld);if(close(o.geometry,M))mesh(o.geometry,M);} continue; } if(o.parent&&o.matrixAutoUpdate)o.updateWorldMatrix(true,false); if(close(o.geometry,o.matrixWorld))mesh(o.geometry,o.matrixWorld); } return true; },
     covers:(x,z)=>x>ox+.5&&z>oz+.5&&x<ox+2*R-.5&&z<oz+2*R-.5,
@@ -29,9 +29,11 @@ export function makeSurface(){
     ceil(x,z,y){ let m=1e9; each(x,z,(h,n)=>{if(n<0&&h>y&&h<m)m=h;}); return m; },
     // le corps touche-t-il quelque chose entre la marche et la tête, ou se trouve-t-il dans un volume plein ?
     blocked(x,z,feet,step=.35,head=1.6,slim=false){ for(const [u,v] of slim?SLIM:BODY){ let m=1e9,up=false,hit=false; each(x+u,z+v,(h,n)=>{ if(h>feet+step){ if(h<feet+head)hit=true; if(h<m){m=h;up=n>0;} } }); if(hit||up)return true; } return false; },
+    // à quel point le corps est pris dans quelque chose: 0 = libre; le centre compte plus que le tour
+    hits(x,z,feet,step=.35,head=1.6){ let t=0; BODY.forEach(([u,v],i)=>{ let m=1e9,up=false,hit=false; each(x+u,z+v,(h,n)=>{ if(h>feet+step){ if(h<feet+head)hit=true; if(h<m){m=h;up=n>0;} } }); if(hit||up)t+=i?1:9; }); return t; },
     inside(x,z,y){ let m=1e9,up=false; each(x,z,(h,n)=>{if(h>y&&h<m){m=h;up=n>0;}}); return up; },
     // rebord à attraper devant soi: assez plat, dégagé, entre les genoux et le bout des bras
-    ledge(x,z,dx,dz,feet,reach,step,head){ for(const d of [.3,.5,.7,.9,1.15]){ const px=x+dx*d,pz=z+dz*d; let y=-1e9; each(px,pz,(h,n)=>{if(n>=FLAT&&h>feet+step&&h<=feet+reach&&h>y)y=h;}); if(y>-1e8&&!api.blocked(px,pz,y,step,head,true))return {x:px,z:pz,y}; } return null; } };
+    ledge(x,z,dx,dz,feet,reach,step,head,ok){ for(const d of [.3,.5,.7,.9,1.15]){ const px=x+dx*d,pz=z+dz*d; let y=-1e9; each(px,pz,(h,n)=>{if(n>=FLAT&&h>feet+step&&h<=feet+reach&&h>y)y=h;}); if(y>-1e8&&(!ok||ok(px,pz,y))&&!api.blocked(px,pz,y,step,head,true))return {x:px,z:pz,y}; } return null; } };
   return api; }
 
 /* Un pas de marche, de saut ou d'escalade. o: {x,z,y,vy,ux,uz,air,climb}; (mx,mz): déplacement voulu; E: règles du lieu {jump,reach,step,head,floor(o),can(o,x,z),surf}. Rend 'jump', 'land' ou 'grab' quand il se passe quelque chose. */
@@ -39,10 +41,13 @@ export const GRAV=14;
 export function walkStep(o,mx,mz,dt,E,ask){ let ev=null;
   if(o.y==null){ o.y=.6; const f=E.floor(o); o.y=f.y; o.vy=o.ux=o.uz=o.air=0; o.climb=null; o.cy=o.y; } if(dt<=0)return ev;
   if(o.climb){ const c=o.climb; c.t=Math.min(1,c.t+dt/c.d); const k=c.t*c.t*(3-2*c.t); o.y=c.y0+(c.y1-c.y0)*(1-(1-c.t)**2); o.x=c.x0+(c.x1-c.x0)*k*k; o.z=c.z0+(c.z1-c.z0)*k*k; if(c.t>=1){o.climb=null;o.air=o.vy=0;o.y=c.y1;} return ev; }
-  const wx=mx/dt,wz=mz/dt,k=o.air?1-Math.exp(-dt*3.2):1; o.ux+=(wx-o.ux)*k; o.uz+=(wz-o.uz)*k;
+  const wx=mx/dt,wz=mz/dt,k=o.air?1-Math.exp(-dt*(wx||wz?3.2:.7)):1; // en l'air on garde son élan
+  o.ux+=(wx-o.ux)*k; o.uz+=(wz-o.uz)*k;
   if(ask&&(!o.air||o.air<.12&&o.vy<=0)){ o.vy=E.jump; o.air=.001; o.low=o.y; ev='jump'; }
-  const n=Math.max(1,Math.ceil(Math.hypot(o.ux,o.uz)*dt/.12)),h=dt/n; for(let i=0;i<n;i++){ if(E.can(o,o.x+o.ux*h,o.z))o.x+=o.ux*h;else if(o.air)o.ux*=.2; if(E.can(o,o.x,o.z+o.uz*h))o.z+=o.uz*h;else if(o.air)o.uz*=.2; }
+  const bx=o.x,bz=o.z,n=Math.max(1,Math.ceil(Math.hypot(o.ux,o.uz)*dt/.12)),h=dt/n; for(let i=0;i<n;i++){ if(E.can(o,o.x+o.ux*h,o.z))o.x+=o.ux*h;else if(o.air)o.ux*=.2; if(E.can(o,o.x,o.z+o.uz*h))o.z+=o.uz*h;else if(o.air)o.uz*=.2; }
+  // pris entre deux tablettes ou dans un décor après une escalade: si plus rien ne bouge, on s'en dégage dans la direction voulue (jamais à travers un mur)
+  { const want=Math.hypot(wx,wz); o.slip=Math.max(0,(o.slip||0)-dt); o.held=want>.5&&Math.hypot(o.x-bx,o.z-bz)<want*dt*.1&&E.surf.hits(o.x,o.z,o.y,E.step,E.head)?(o.held||0)+dt:0; if(o.held>.25){o.slip=.6;o.held=0;} }
   if(o.air){ o.air+=dt; o.vy=Math.max(-24,o.vy-GRAV*dt); let y=o.y+o.vy*dt; if(o.vy>0){ const c=E.surf.ceil(o.x,o.z,o.y+1.2)-1.75; if(y>c&&c>o.y-.6){y=Math.max(Math.min(o.y,c),o.y-.05);o.vy=0;ev='bump';} }
-    const f=E.floor(o); if(o.vy<=0&&y<=f.y){ o.hit=-o.vy; o.y=f.y; o.vy=0; o.air=0; ev='land'; } else { o.y=y; const w=Math.hypot(mx,mz); if(o.air>.12&&w>1e-5&&o.vy<4){ const g=E.surf.ledge(o.x,o.z,mx/w,mz/w,o.y,E.reach,E.step,E.head); if(g&&(!E.hold||E.hold(g))){ o.climb={t:0,d:.2+(g.y-o.y)*.13,x0:o.x,z0:o.z,y0:o.y,x1:g.x,z1:g.z,y1:g.y}; o.ux=o.uz=0; o.vy=0; ev='grab'; } } } }
+    const f=E.floor(o); if(o.vy<=0&&y<=f.y){ o.hit=-o.vy; o.y=f.y; o.vy=0; o.air=0; ev='land'; } else { o.y=y; const w=Math.hypot(mx,mz); if(o.air>.12&&w>1e-5&&o.vy<4){ const g=E.surf.ledge(o.x,o.z,mx/w,mz/w,o.y,E.reach,E.step,E.head,E.hold); if(g){ o.climb={t:0,d:.2+(g.y-o.y)*.13,x0:o.x,z0:o.z,y0:o.y,x1:g.x,z1:g.z,y1:g.y}; o.ux=o.uz=0; o.vy=0; ev='grab'; } } } }
   else { const f=E.floor(o); if(f.y<o.y-.36){ o.air=.001; o.vy=0; o.low=f.y; } else o.y=f.y; if(f.sx!==undefined){ const l=Math.hypot(f.sx,f.sz)||1; for(const [a,b] of [[f.sx/l*3.6*dt,f.sz/l*3.6*dt]])if(E.can(o,o.x+a,o.z+b)){o.x+=a;o.z+=b;} } }
   return ev; }

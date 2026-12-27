@@ -9,7 +9,7 @@ export const RIMS=[['noir',0x1b1d22],['argent',0xc3c8d0],['or',0xd9a02e],['blanc
 export const NEONS=[['bleu',0x2f7dff],['turquoise',0x12e6d2],['vert',0x35ff5e],['jaune',0xffd91f],['rouge',0xff2323],['rose',0xff2fb4],['violet',0x8a3dff],['arc-en-ciel',-1]];
 export const SMOKES=[['blanche',0],['rose',0xff7cc8],['bleue',0x5db4ff],['verte',0x6fe08a],['jaune',0xffdc5a],['orange',0xff9a4a],['violette',0xb48cff],['noire',0x3a3d48]];
 // points d'ancrage de l'aileron (hauteur, position, demi-largeur) et zone des motifs (nez, bas et haut des flancs)
-const SPOT={ flocon:[1.835,-1.80,.66,2.08,.60,1.12], puce:[1.485,-.98,.50,1.62,.42,.92], bucheron:[1.325,-2.52,.88,2.74,.66,1.28], aurore:[.955,-1.98,.68,2.32,.34,.86], charrue:[2.335,-2.72,1.10,2.52,1.0,1.78], eclair:[.895,-1.86,.70,2.28,.28,.80], blizzard:[.895,-1.96,.70,2.34,.28,.80] };
+const SPOT={ flocon:[1.835,-1.80,.66,2.08,.60,1.12], puce:[1.485,-.98,.50,1.62,.42,.92], bucheron:[1.325,-2.52,.88,2.74,.66,1.28], aurore:[.955,-1.98,.68,2.32,.34,.86], charrue:[2.335,-2.72,1.10,2.52,1.0,1.78], eclair:[.895,-1.86,.70,2.28,.28,.80], blizzard:[.895,-1.96,.70,2.34,.28,.80], comete:[.885,-2.14,.76,2.52,.22,.80] };
 
 /* ---------- ailerons ---------- */
 function foil(s,{hw,y,z,chord,th=.045,att=.18,bow=0,drop=0,n=14}){ const m=18; s.grid(Array.from({length:n+1},(_,i)=>{const u=i/n,x=hw*u,k=1-.12*u*u,y0=y+bow*(1-u*u)-drop*ss(.8,1,u),c=chord*k;return Array.from({length:m+1},(_,j)=>{const a=j/m*2*Math.PI,q=(1-Math.cos(a))/2,h=th*1.7*Math.sqrt(q)*(1-q)+.003;return [x,y0-.10*c*4*q*(1-q)*.5+Math.sign(Math.sin(a))*h*(Math.abs(Math.sin(a))>1e-6?1:0)+q*c*Math.tan(att),z-q*c];});}),true,true); }

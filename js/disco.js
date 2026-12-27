@@ -36,11 +36,11 @@ export function makeMusic(){
 }
 
 /* ---------- lumières ---------- */
-const GL=`uniform float uOn,uT,uBeat;uniform vec3 uBall,uPole;varying vec3 vWP,vWN;
+export const GL=`uniform float uOn,uT,uBeat;uniform vec3 uBall,uPole;varying vec3 vWP,vWN;
 float dh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 dhue(float h){return clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
 vec3 led(vec3 p){return dhue(dot(p,vec3(.085,.16,.085))-uT*.09);}`;
-const SURF=`vec3 discoLight(){vec3 q=vWP-uBall;float r=length(q);q/=r;float R=17.,lat=(asin(clamp(q.y,-1.,1.))/3.14159+.5)*R,row=floor(lat),cl=cos(((row+.5)/R-.5)*3.14159),n=max(3.,floor(cl*30.));
+export const SURF=`vec3 discoLight(){vec3 q=vWP-uBall;float r=length(q);q/=r;float R=17.,lat=(asin(clamp(q.y,-1.,1.))/3.14159+.5)*R,row=floor(lat),cl=cos(((row+.5)/R-.5)*3.14159),n=max(3.,floor(cl*30.));
 float a=fract((atan(q.z,q.x)+uT*.2)/6.28318)*n,col=floor(a);vec2 f=vec2((fract(a)-.5)*(6.28318*cl/n)/(3.14159/R),fract(lat)-.5);
 float m=smoothstep(.33,.2,length(f))*step(.4,dh(vec2(col,row)))*pow(max(dot(vWN,-q),0.),.35)*2.1/(1.+r*.13);
 vec3 c=mix(vec3(1.),dhue(dh(vec2(row,col))),.7)*m;
