@@ -85,3 +85,7 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 @media(max-width:1000px){#hock{top:112px;left:0;transform:none}[data-ice] #toast{top:206px}}
 @media(max-width:700px){[data-ice] #toast{top:176px}#bigmap{height:300px}[data-ice] #bhelp{display:none}#hock{gap:12px;padding:9px 12px 6px;font-size:14.5px}#hks{font-size:18px}}
 @media(prefers-reduced-motion:reduce){#splash.on{animation-duration:.5s}}
+
+/* saut */
+#bhop{display:none;right:0;bottom:124px;min-height:56px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}[data-mode=drive][data-foot]:not([data-ice]) #bhop,:is([data-mode=house],[data-mode=shop]) #bhop{display:block}:is([data-mode=house],[data-mode=shop]) #bhop{bottom:58px}[data-swing] #bthrow{display:none!important}[data-play] #card{display:none}@media(max-width:700px){[data-play] #bthrow{display:none!important}}
+@media(max-width:1000px){:is([data-mode=house],[data-mode=shop]) #bhop{bottom:236px}}

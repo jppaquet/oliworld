@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { Builder, G, rng, canvasTex, SUN } from './build.js';
+import { SOFTFOG, townMat, MAT, NOISE, GLINT, uni as matUni } from './matter.js';
+import { forest } from './nature.js';
 /* Mont Saint-Flocon (station inventée), de l'autre côté de la rivière. d = distance depuis le sommet, x = X0 - d, z = largeur. */
 const X0=775, TOP=118, PEAK=16, FOOT=325, END=344, STEP=2.5, D0=-130, NI=197, NJ=211, Z0=-262.5, SNOW=0xf5f7ff, IRON=0x4d5566;
 export const START=26, FINISH=303;
@@ -26,29 +28,30 @@ export const runAt=(d,z)=>{ let best=null,m=1e9; for(const r of RUNS){const e=Ma
 export const placeName=(d,z)=>d<START?'Sommet du mont':d>FINISH?'Pied des pentes':runAt(d,z)?.name||'Sous-bois';
 
 // la montagne est loin: brume adoucie pour la voir du village
-const softFog=(mat,more)=>{ mat.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth*.5));\n#endif'); more?.(s); }; mat.customProgramCacheKey=()=>'ski'+(more?1:0); return mat; };
+const softFog=(mat,more)=>{ const base=mat.onBeforeCompile,key=mat.customProgramCacheKey?.()||''; mat.onBeforeCompile=s=>{ base?.call(mat,s); s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',SOFTFOG); more?.(s); }; mat.customProgramCacheKey=()=>'ski'+key.length+(more?1:0); return mat; };
 
 function figure(q,coat,hat,pants=0x23304f){ const K=0x23262f; for(const x of [-.15,.15]) q.box(x,.17,.02,.17,.26,.34,K).box(x,.46,.05,.17,.46,.2,pants,0,.32).box(x,.78,-.04,.19,.42,.22,pants,0,-.5);
   q.box(0,.98,-.12,.42,.28,.32,pants).box(0,1.27,.04,.5,.6,.32,coat,0,.38).box(0,1.51,.15,.36,.14,.3,hat); for(const x of [-.35,.35]) q.box(x,1.22,.26,.14,.15,.56,coat,0,.35).box(x,1.09,.52,.14,.14,.14,K).box(x*1.25,.66,.12,.03,1.25,.03,0xc9ced6,0,.72).box(x*1.25,.24,-.27,.14,.02,.14,K);
   return q.add(G.ball,0,1.74,.24,.31,.34,.32,0xe8b796).add(G.ball,0,1.82,.22,.36,.3,.38,hat).add(G.ball,0,2.02,.2,.12,.12,.12,0xffffff).box(0,1.76,.39,.27,.1,.07,0x14264a); }
 const planks=(q,c)=>{ for(const x of [-.16,.16]) q.box(x,.045,.05,.12,.04,1.85,c).box(x,.1,1.05,.12,.04,.26,c,0,-.45); return q; };
 
-export function buildSki(scene,{vc,siding,sign,roofX,win,door}){
+export function buildSki(scene,{vc,siding,sign,roofX,win,door,renderer}){
   const g=new THREE.Group(); g.userData.soft=1; scene.add(g); const R=rng(303), gx=d=>X0-d, at=(d,z)=>ground(gx(d),z), solids=[], add=(...m)=>{g.add(...m);return m[0];};
   // relief
   { const pos=new Float32Array(NI*NJ*3),col=new Float32Array(NI*NJ*3),gro=new Float32Array(NI*NJ),idx=[],C=new THREE.Color(),A=new THREE.Color(0xe6ecfb),P=new THREE.Color(0xfbfcff),K=new THREE.Color(0x8c90a6);
     for(let j=0;j<NJ;j++) for(let i=0;i<NI;i++){ const k=j*NI+i,d=D0+i*STEP,z=Z0+j*STEP,y=H[k]; pos.set([gx(d),y,z],k*3); gro[k]=groomed(d,z); const sx=(H[j*NI+Math.min(NI-1,i+1)]-H[j*NI+Math.max(0,i-1)])/(2*STEP),sz=(H[Math.min(NJ-1,j+1)*NI+i]-H[Math.max(0,j-1)*NI+i])/(2*STEP),sl=Math.hypot(sx,sz); C.copy(A).lerp(P,gro[k]).lerp(K,sm(.8,1.15,sl+.25*Math.sin(d*.4)*Math.sin(z*.33))*(1-gro[k])*.85); col.set([C.r,C.g,C.b],k*3); if(i<NI-1&&j<NJ-1){const b=k+1,c=k+NI,e=k+NI+1;idx.push(k,b,e,k,e,c);} }
     const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.BufferAttribute(pos,3)); q.setAttribute('color',new THREE.BufferAttribute(col,3)); q.setAttribute('gro',new THREE.BufferAttribute(gro,1)); q.setIndex(idx); q.computeVertexNormals();
-    const mat=softFog(new THREE.MeshLambertMaterial({vertexColors:true}),s=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float gro;varying float vG;varying vec2 vQ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=gro;vQ=position.xz;');
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vG;varying vec2 vQ;').replace('#include <color_fragment>','#include <color_fragment>\n{float w=clamp(1.-fwidth(vQ.y)*3.,0.,1.),b=clamp(1.-fwidth(vQ.y)*.35,0.,1.);float l=fract(vQ.y*2.6),pa=abs(fract(vQ.y/5.2)-.5)*5.2;diffuseColor.rgb*=1.-vG*(w*.1*smoothstep(.55,.8,l)*(1.-smoothstep(.85,1.,l))+b*.07*(1.-smoothstep(.05,.22,pa)))-b*.05*smoothstep(.2,1.,sin(vQ.x*.9+sin(vQ.y*.6)*1.7)*sin(vQ.y*.8+sin(vQ.x*.5)*1.9));}'); });
+    const mat=softFog(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82}),s=>{ Object.assign(s.uniforms,matUni); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float gro;varying float vG;varying vec2 vQ;varying vec3 vSn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=gro;vQ=position.xz;vSn=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray tDet,tRel;varying float vG;varying vec2 vQ;varying vec3 vSn;\n'+NOISE+GLINT).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+ { float dc=distance(vSn,cameraPosition),w=clamp(1.-fwidth(vQ.y)*3.,0.,1.); vec3 a=texture(tRel,vec3(vSn.xz*.45,11.)).rgb,b=texture(tRel,vec3(vSn.zx*.083+.37,11.)).rgb; vec2 d=(a.xy*2.-1.)*(1.05-.65*vG)*exp(-dc*.022)+(b.xy*2.-1.)*(.8-.45*vG)*exp(-dc*.005); d.y+=vG*w*.30*sin(vQ.y*16.336); vec3 wn=(vec4(normal,0.)*viewMatrix).xyz; normal=normalize((viewMatrix*vec4(normalize(wn+vec3(d.x,0.,d.y)),0.)).xyz); }`).replace('#include <aomap_fragment>','reflectedLight.directSpecular+=glint(vSn,vSn-cameraPosition)*reflectedLight.directDiffuse*2.6;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(vec3(.885,.905,.94),vec3(.965,.975,.985),fbm(vSn.xz*.06));\n{float w=clamp(1.-fwidth(vQ.y)*3.,0.,1.),b=clamp(1.-fwidth(vQ.y)*.35,0.,1.);float l=fract(vQ.y*2.6),pa=abs(fract(vQ.y/5.2)-.5)*5.2;diffuseColor.rgb*=1.-vG*(w*.1*smoothstep(.55,.8,l)*(1.-smoothstep(.85,1.,l))+b*.07*(1.-smoothstep(.05,.22,pa)))-b*.05*smoothstep(.2,1.,sin(vQ.x*.9+sin(vQ.y*.6)*1.7)*sin(vQ.y*.8+sin(vQ.x*.5)*1.9));}'); });
     const m=add(new THREE.Mesh(q,mat)); m.receiveShadow=true; }
-  const mat=softFog(new THREE.MeshLambertMaterial({vertexColors:true})), b={main:new Builder(),side:new Builder(),glow:new Builder()}, m=b.main;
+  const mat=softFog(townMat()), b={main:new Builder(),side:new Builder(),glow:new Builder()}, m=b.main;
 
   // sapins, hors pistes et hors ligne du télésiège
   const LB={d:318,z:36},LT={d:14,z:34},liftZ=d=>LT.z+(LB.z-LT.z)*(d-LT.d)/(LB.d-LT.d), trees=[], cell=new Map(), ck=(x,z)=>Math.floor(x/8)*1000+Math.floor(z/8), around=(x,z)=>{const o=[];for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const l=cell.get(ck(x+a*8,z+c*8));if(l)o.push(...l);}return o;};
   const put=o=>{const k=ck(o.x,o.z);cell.has(k)?cell.get(k).push(o):cell.set(k,[o]);};
   for(let i=0;i<14000&&trees.length<1050;i++){ const d=24+R()*300,z=(R()*2-1)*(flat(d)+95),x=gx(d),s=.95+R()*1.15; if(d<50&&Math.abs(z)<46||d>284&&Math.abs(z)<84||Math.abs(z-liftZ(d))<4.2||at(d,z)<1.2||RUNS.some(r=>Math.abs(z-r.c(d))<r.w+2.4)||around(x,z).some(t=>Math.hypot(t.x-x,t.z-z)<3.4))continue; const t={x,z,s,r:.34*s}; trees.push(t); put(t); }
-  { const cone=new THREE.ConeGeometry(.5,1,6).toNonIndexed(); cone.computeVertexNormals(); const q=new Builder().box(0,.4,0,.26,1.1,.26,0x5b4336); for(let i=0;i<4;i++){const y=1+i*.85,w=2.5-i*.55; q.add(cone,0,y,0,w,1.5,w,0x2f5b50,i).add(cone,0,y+.42,0,w*.64,.85,w*.64,SNOW,i+.3);} const im=add(new THREE.InstancedMesh(q.mesh(mat).geometry,mat,trees.length)),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),U=new THREE.Vector3(0,1,0),C=new THREE.Color(); trees.forEach((t,i)=>{im.setMatrixAt(i,M.compose(new THREE.Vector3(t.x,ground(t.x,t.z)-.15,t.z),Q.setFromAxisAngle(U,R()*6),new THREE.Vector3(t.s,t.s*(.9+R()*.3),t.s)));im.setColorAt(i,C.setScalar(.84+R()*.16));}); im.castShadow=true; im.frustumCulled=false; }
+  const woods=forest(scene,renderer,trees.map((t,i)=>{const q=R(),h=R();R();return {x:t.x,y:ground(t.x,t.z)-.25,z:t.z,s:t.s*5.2*(.9+h*.3),k:Math.floor(q*3),r:q*41%6.28,t:.8+.3*(q*17%1),w:1};}),{near:80,far:1e9,soft:true}); // vus de partout
 
   // tremplins, portes de slalom, filet du bas
   for(const k of KICKS){ const N=6,p=[],c=[],col=new THREE.Color(),v=(u,s,top)=>{const x=gx(k.d+u*KL),z=k.z+s*KW;return [x,ground(x,z)+(top?KH*u*u+.03:-.3),z];},quad=(a,q,r,t,h)=>{p.push(...a,...q,...r,...a,...r,...t);col.setHex(h);for(let i=0;i<6;i++)c.push(col.r,col.g,col.b);};
@@ -129,7 +132,7 @@ export function buildSki(scene,{vc,siding,sign,roofX,win,door}){
   function draw(c){ const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio),w=Math.round(r.width*dpr); if(!w)return; if(c.width!==w||c.height!==w){c.width=c.height=w;} const q=c.getContext('2d'),k=w/430; q.setTransform(1,0,0,1,0,0); q.fillStyle='#cfe3d6'; q.fillRect(0,0,w,w); q.setTransform(k,0,0,k,w/2,w/2); q.translate(0,-172); q.lineCap=q.lineJoin='round'; const line=(f,a,e)=>{q.beginPath();for(let d=a;d<=e;d+=6)q[d===a?'moveTo':'lineTo'](f(d),d);q.stroke();};
     q.fillStyle='#fff'; q.beginPath(); q.ellipse(0,10,40,24,0,0,7); q.ellipse(0,326,80,26,0,0,7); q.fill(); for(const r of RUNS){q.strokeStyle='#fff';q.lineWidth=26;line(r.c,18,312);} for(const r of RUNS){q.strokeStyle=r.color;q.lineWidth=8;line(r.c,24,306);} q.strokeStyle='#d92f27';q.lineWidth=4;q.setLineDash([9,9]);line(liftZ,LT.d,LB.d);q.setLineDash([]);
     q.fillStyle='#e8542f';q.strokeStyle='#fff';q.lineWidth=6;q.beginPath();q.arc(s.z,X0-s.x,13,0,7);q.fill();q.stroke(); }
-  const api={g,me,s,run,trees,folk,solids,tick,start,step,jump,ride,camera,draw,atBase,on:null,active:false,speed,cable,LEN,riding:()=>s.ride>=0,
+  const api={woods,g,me,s,run,trees,folk,solids,tick,start,step,jump,ride,camera,draw,atBase,on:null,active:false,speed,cable,LEN,riding:()=>s.ride>=0,
     show:on=>{api.active=on;me.visible=on;if(!on)s.ride=-1;}, d:()=>X0-s.x, liftZ,
     prompt:()=>s.ride>=0?'Arriver tout de suite au sommet':atBase()?'Prendre le télésiège':null,
     light:sun=>{sun.position.set(s.x+SUN.x*1.6,s.y+SUN.y*1.6,s.z+SUN.z*1.6);sun.target.position.set(s.x-6,s.y,s.z);} };

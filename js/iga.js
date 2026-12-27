@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Builder, G, rng, canvasTex, makeSky } from './build.js';
+import { Builder, G, rng, canvasTex, SUN } from './build.js';
+import { makeSky, MAT } from './matter.js';
 /* Épicerie IGA de la rue du Quai: l'extérieur (coordonnées locales, +z vers la rue, chaussée à z=30) puis l'intérieur. */
 const SNOW=0xf5f7ff, IRON=0x3a3f4b, WHITE=0xf4f2ec, RED=0xd92f27, STEEL=0xc9ced6, WOOD=0xa9713f;
 export const IGA={ has:(x,z)=>Math.abs(x)<30&&z>-11&&z<27, near:(x,z)=>Math.abs(x)<24&&z>6&&z<34.5, door:[8,11.4] };
@@ -54,7 +55,7 @@ export function buildIga(scene,pos,{vc,siding,sign,parked,spruce,obb,round}){
   // stationnement, ouvert sur la rue par deux allées
   flat.box(0,.03,15.9,50,.07,17.4,0x7f8593); for(const x of [-18,18]) flat.box(x,.035,25.2,7,.07,3,0x7f8593); for(let i=3;i<=9;i++) flat.box(-23+i*2.9,.07,20.6,.12,.02,5,0xffffff); for(let i=0;i<5;i++) flat.box(6.2+i*.95,.07,11,.5,.02,2.6,0xf2c84b);
   // bâtiment
-  side.box(0,3.1,0,42,6.2,14,0xb5674c); m.box(0,.35,0,42.3,.7,14.3,0x8f95a4).box(0,6.35,0,42.6,.6,14.6,WHITE).box(0,6.7,0,42,.16,14,SNOW).box(0,4.75,7.12,42.2,1.1,.3,RED);
+  side.as(MAT.brick).box(0,3.1,0,42,6.2,14,0x9d5a43).as(); m.box(0,.35,0,42.3,.7,14.3,0x8f95a4).box(0,6.35,0,42.6,.6,14.6,WHITE).box(0,6.7,0,42,.16,14,SNOW).box(0,4.75,7.12,42.2,1.1,.3,RED);
   for(let i=0;i<5;i++){ const x=-17.6+i*4.6; m.box(x,2.3,7.03,4,3.2,.1,WHITE); glow.box(x,2.3,7.1,3.7,2.9,.05,0xffe6bd); m.box(x,2.3,7.14,.08,2.9,.05,WHITE); for(let k=0;k<6;k++) m.box(x-1.5+k*.6,1.35+(k%3)*.12,7.15,.42,.8+(k%3)*.24,.03,[0xf08a2c,0x3f9f4f,0xc9252b,0xf4d03c,0x6fae4a,0x8c4fb0][(k+i)%6]); }
   m.box(8,3.8,7.6,9.4,7.6,1.4,WHITE).box(8,7.72,7.6,9.8,.3,1.8,SNOW).box(8,3.45,9.1,8.6,.28,2.6,RED).box(8,3.66,9.1,8.4,.14,2.4,SNOW); for(const k of [-1,1]) m.box(8+k*4.05,1.7,10.1,.26,3.4,.26,WHITE); glow.box(8,1.6,8.32,4.6,2.9,.06,0xfff0cf); for(const k of [-2.3,0,2.3]) m.box(8+k,1.6,8.37,.12,3,.08,IRON); m.box(8,3.08,8.37,4.7,.12,.08,IRON); glow.box(8,3.28,9.1,5,.05,.5,0xfff6e2);
   put('IGA',8,5.65,8.36,0,6.2,2.7,'#d92f27'); put('Prix bas tous les jours',-10.6,4.75,7.32,0,12.6,.84,'#d92f27'); put('Entrée',8,2.72,8.44,0,1.7,.36,'#14264a');
@@ -77,7 +78,7 @@ export function buildIga(scene,pos,{vc,siding,sign,parked,spruce,obb,round}){
 const tag=(w,h,draw)=>new THREE.MeshBasicMaterial({map:canvasTex(Math.round(300*w),Math.round(300*h),draw),toneMapped:false});
 export function buildStore(){
   const W=20, D=17, H=4.2, DX=16.1, scene=new THREE.Scene(), b=new Builder(), glow=new Builder(), gs=new Builder(), R=rng(19), col=[], items=[], block=(x0,x1,z0,z1)=>col.push([x0,x1,z0,z1]);
-  scene.fog=new THREE.Fog(0xf0cdd0,60,260); scene.add(makeSky()); scene.add(new THREE.HemisphereLight(0xffffff,0xe6dccf,2.3)); const lamp=new THREE.DirectionalLight(0xfff4e4,1.5); lamp.position.set(W/2+3,14,D/2+4); lamp.target.position.set(W/2,0,D/2); lamp.castShadow=true; lamp.shadow.mapSize.set(2048,2048); Object.assign(lamp.shadow.camera,{left:-13,right:13,top:12,bottom:-12,near:1,far:30}); lamp.shadow.bias=-.0005; lamp.shadow.normalBias=.03; scene.add(lamp,lamp.target);
+  scene.fog=new THREE.Fog(0xc6d4e6,60,260); scene.add(makeSky(SUN)); scene.add(new THREE.HemisphereLight(0xffffff,0xe6dccf,2.3)); const lamp=new THREE.DirectionalLight(0xfff4e4,1.5); lamp.position.set(W/2+3,14,D/2+4); lamp.target.position.set(W/2,0,D/2); lamp.castShadow=true; lamp.shadow.mapSize.set(2048,2048); Object.assign(lamp.shadow.camera,{left:-13,right:13,top:12,bottom:-12,near:1,far:30}); lamp.shadow.bias=-.0005; lamp.shadow.normalBias=.03; scene.add(lamp,lamp.target);
   const vc=new THREE.MeshLambertMaterial({vertexColors:true}), hits=new THREE.Group(); scene.add(hits);
   // plancher, murs, plafond
   const ft=canvasTex(512,512,q=>{const r=rng(8);for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=226+r()*10|0;q.fillStyle=`rgb(${v},${v-2},${v-8})`;q.fillRect(i*128,j*128,128,128);q.strokeStyle='rgba(120,125,140,.35)';q.lineWidth=2;q.strokeRect(i*128,j*128,128,128);}}); ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(W/2.4,D/2.4); const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,D).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:ft})); fl.position.set(W/2,0,D/2); fl.receiveShadow=true; scene.add(fl);

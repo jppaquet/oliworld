@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, G, rng } from './build.js';
+import { townMat, NOISE, GLINT, uni as matUni } from './matter.js';
 /* La neige au sol. Une carte des hauteurs couvre tout le village: un octet par carré de 32 cm, 0 = gratté jusqu'au sol, 255 = 1,5 m.
    La même carte sert à trois choses: le relief autour du joueur, la couleur des rues au loin, et la charrue, qui déplace vraiment la neige. */
 export const RES=.32; const TOP=1.5, U=255/TOP, FILM=2; // FILM: trop mince pour se voir en relief, mais le sol reste blanc
@@ -18,15 +19,17 @@ export function makeSnow(box,groundMap){
   // parcourt les carrés d'un rectangle tourné: f(indice, u vers la gauche, v vers l'avant)
   const each=(x,z,ry,hw,hd,f)=>{ const c=Math.cos(ry),s=Math.sin(ry),ex=Math.abs(c)*hw+Math.abs(s)*hd,ez=Math.abs(s)*hw+Math.abs(c)*hd,i0=lim(Math.floor(cx(x-ex)),W-1),i1=lim(Math.ceil(cx(x+ex)),W-1),j0=lim(Math.floor(cz(z-ez)),H-1),j1=lim(Math.ceil(cz(z+ez)),H-1);
     for(let j=j0;j<=j1;j++){ const dz=Z(j)-z; for(let i=i0;i<=i1;i++){ const dx=X(i)-x,u=dx*c-dz*s,v=dx*s+dz*c; if(u>=-hw&&u<=hw&&v>=-hd&&v<=hd)f(j*W+i,u,v); } } return [i0,j0,i1,j1]; };
+  // bruit doux entre 0 et 1
+  const hn=(i,j)=>{let t=Math.imul(i*374761393+j*668265263^i<<7,1274126177);return ((t^t>>>13)>>>0)/4294967296;}, vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return (hn(i,j)*(1-u)+hn(i+1,j)*u)*(1-v)+(hn(i,j+1)*(1-u)+hn(i+1,j+1)*u)*v;};
   const S={ map,W,H,uni,
     at:(x,z)=>{ const i=Math.round(cx(x)),j=Math.round(cz(z)); return i<0||j<0||i>=W||j>=H?0:map[j*W+i]/U; },
     // bord adouci sur un carré, sinon la limite ferait des marches d'escalier
     rect(x,z,ry,hw,hd,h){ const t=h?h*U:FILM; each(x,z,ry,hw+.2,hd+.2,(k,u,v)=>{const w=Math.min(1,(Math.min(hw-Math.abs(u),hd-Math.abs(v))+.2)/.4);map[k]=map[k]*(1-w)+t*w;}); },
     ellipse(x,z,rx,rz){ each(x,z,0,rx,rz,(k,u,v)=>{if((u/rx)**2+(v/rz)**2<1)map[k]=FILM;}); },
     shoulder(x,z,ry,len){ each(x,z,ry,5.3,len/2,k=>map[k]=.09*U+rnd()*3); },
-    // chaussée: neige fraîche et quatre traces de pneus tassées
-    road(x,z,ry,len){ each(x,z,ry,4.2,len/2,(k,u)=>{const a=Math.abs(u),t=Math.min(Math.abs(a-.98),Math.abs(a-2.78));map[k]=(t<.3?.024:t<.5?.05:.068)*U+rnd()*2;}); },
-    cross(x,z){ each(x,z,0,5.2,5.2,(k,u,v)=>{if(u*u+v*v<27)map[k]=.032*U+rnd()*4;}); },
+    // chaussée: asphalte dans les traces, neige tassée par plaques entre les deux; k = passage (1 = rue principale, presque nue)
+    road(x,z,ry,len,k=0){ each(x,z,ry,4.2,len/2,(q,u,v)=>{const a=Math.abs(u),t=Math.min(Math.abs(a-.98),Math.abs(a-2.78)),i=q%W,j=(q-i)/W,n=vn(i*.11,j*.11)*.65+vn(i*.37+9,j*.37)*.35; map[q]=((t<.34?.004+.012*n:t<.55?.012+.02*n:.014+.05*n)*(1-.62*k)+(a>3.6?(a-3.6)*.06:0))*U+rnd()*1.6;}); },
+    cross(x,z){ each(x,z,0,5.2,5.2,(k,u,v)=>{if(u*u+v*v<27){const i=k%W,j=(k-i)/W;map[k]=(.006+.034*vn(i*.13,j*.13))*U+rnd()*2;}}); },
     bank(x,z,ry,hw,hl,h){ each(x,z,ry,hw,hl,(k,u,v)=>{const q=1-(u/hw)**2-(v/hl)**2; if(q>0){const t=h*Math.pow(q,.6)*U;if(t>map[k])map[k]=t;}}); },
     // tout ce qui est pavé dans les lieux (stationnements, allées, glace) est déjà déneigé
     paved(m){ m.updateWorldMatrix(true,false); const p=m.geometry.attributes.position,a=[0,1,2].map(()=>new THREE.Vector3()); for(let t=0;t<p.count;t+=3){ a.forEach((v,i)=>v.fromBufferAttribute(p,t+i).applyMatrix4(m.matrixWorld)); const [A,B,C]=a; if(Math.max(A.y,B.y,C.y)>.3||Math.min(A.y,B.y,C.y)<.02||Math.abs(A.y-B.y)+Math.abs(A.y-C.y)>.02)continue;
@@ -35,18 +38,38 @@ export function makeSnow(box,groundMap){
   const lower=(i0,j0,i1,j1)=>{ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){ let s=0; for(let b=0;b<4;b++){const r=(j*4+b)*W+i*4;s+=map[r]+map[r+1]+map[r+2]+map[r+3];} low[j*w4+i]=s/16; } };
   S.done=()=>{ lower(0,0,w4-1,h4-1); hi.needsUpdate=lo.needsUpdate=true; };
 
+  /* ---------- salissures et ombres de contact: un point par 64 cm; rouge = sel et gadoue, vert = pied des murs ---------- */
+  const W2=W/2,H2=H/2,mk=new Uint8Array(W2*H2*2),X2=i=>box.x0+(i+.5)*RES*2,Z2=j=>box.z0+(j+.5)*RES*2, each2=(x,z,ry,hw,hd,f)=>{ const c=Math.cos(ry),s=Math.sin(ry),ex=Math.abs(c)*hw+Math.abs(s)*hd,ez=Math.abs(s)*hw+Math.abs(c)*hd,q=RES*2,i0=lim(Math.floor((x-ex-box.x0)/q),W2-1),i1=lim(Math.ceil((x+ex-box.x0)/q),W2-1),j0=lim(Math.floor((z-ez-box.z0)/q),H2-1),j1=lim(Math.ceil((z+ez-box.z0)/q),H2-1); for(let j=j0;j<=j1;j++){const dz=Z2(j)-z;for(let i=i0;i<=i1;i++){const dx=X2(i)-x,u=dx*c-dz*s,v=dx*s+dz*c;if(Math.abs(u)<=hw&&Math.abs(v)<=hd)f((j*W2+i)*2,u,v);}} };
+  // k: 0 à 1; fondu sur `soft` mètres autour du rectangle
+  S.dirt=(x,z,ry,hw,hd,k,soft=2)=>each2(x,z,ry,hw+soft,hd+soft,(q,u,v)=>{const d=Math.hypot(Math.max(0,Math.abs(u)-hw),Math.max(0,Math.abs(v)-hd)),t=k*Math.max(0,1-d/soft)*255;if(t>mk[q])mk[q]=t;});
+  S.shade=(x,z,ry,hw,hd,k=1,soft=2.2)=>each2(x,z,ry,hw+soft,hd+soft,(q,u,v)=>{const d=Math.hypot(Math.max(0,Math.abs(u)-hw),Math.max(0,Math.abs(v)-hd)),t=k*Math.max(0,1-d/soft)**1.6*255;if(t>mk[q+1])mk[q+1]=t;});
+  S.spot=(x,z,r,k=.8)=>each2(x,z,0,r,r,(q,u,v)=>{const t=k*Math.max(0,1-Math.hypot(u,v)/r)*255;if(t>mk[q+1])mk[q+1]=t;});
+  const mt=new THREE.DataTexture(mk,W2,H2,THREE.RGFormat); mt.minFilter=mt.magFilter=THREE.LinearFilter; mt.unpackAlignment=1; mt.needsUpdate=true; uni.sMk={value:mt}; S.marks=mk;
+
   /* ---------- rendu ---------- */
-  const hook=(mat,vert,frag,normal)=>{ mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,uni); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+GLSL+'varying vec3 vSn;').replace('#include <begin_vertex>',vert);
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+GLSL+'varying vec3 vSn;').replace('#include <color_fragment>','#include <color_fragment>\n'+frag); if(normal){s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+normal);} }; return mat; };
-  const where='#include <begin_vertex>\nvSn=(modelMatrix*vec4(transformed,1.)).xyz;';
-  // rues et entrées: blanches tant qu'il reste de la neige dessus
-  S.street=hook(new THREE.MeshLambertMaterial({vertexColors:true}),where,'float sh=snowAt(vSn.xz); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.885,.97),.95*smoothstep(.008,.05,sh));');
+  const MARK=`uniform sampler2D sMk; vec2 markAt(vec2 p){ vec2 u=(p-sBox.xy)*sBox.zw; return u.x<0.||u.y<0.||u.x>1.||u.y>1.?vec2(0.):texture2D(sMk,u).rg; }
+// neige: blanche et bleutée, grise et brune près des rues
+vec3 snowTint(vec2 p,float dirt,float sh){ float n=fbm(p*1.7),m=fbm(p*.21+3.); vec3 c=mix(vec3(.84,.865,.905),vec3(.92,.935,.955),m); float k=clamp(dirt*(.35+1.1*n)*mix(1.25,.55,smoothstep(.03,.5,sh)),0.,1.); return c*mix(vec3(1.),vec3(.46,.415,.37),k); }\n`;
+  const SOIL='precision highp sampler2DArray;uniform sampler2DArray tDet,tRel;varying vec3 vSn;\n'+GLSL+NOISE+GLINT+MARK, where='vSn=(modelMatrix*vec4(transformed,1.)).xyz;';
+  // rues, entrées, trottoirs et glace: la neige qui reste les couvre par plaques
+  S.street=townMat({key:'rue',more:s=>{ Object.assign(s.uniforms,uni); s.fragmentShader=s.fragmentShader.replace('mat3 tbnOf(',GLSL+MARK+'mat3 tbnOf(').replace('/*sol*/',`
+ { float up=step(.6,WN.y),sh=max(0.,snowAt(vWp.xz)); vec2 mk=markAt(vWp.xz); float fine=fbm(vWp.xz*2.1),wide=fbm(vWp.xz*.33+5.); mrou=clamp(mrou,.05,1.);
+  if(mid==24){ float u=abs(vUvm.x),v=vUvm.y,tr=1.-smoothstep(.22,.62,min(abs(u-.98),abs(u-2.78))),aw=fwidth(vUvm.x); vec3 dry=vec3(.115,.115,.12)*mix(vec3(1.),mdet,.75),wet=vec3(.035,.036,.04)*mdet; float w=smoothstep(.40,.72,tr*.55+wide*.75); diffuseColor.rgb=mix(dry,wet,w); mrou=mix(.86,.30,w); mnx*=1.-.65*w;
+   float salt=smoothstep(.45,.85,fine*.55+wide*.45+(1.-tr)*.20)*(1.-w*.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.34,.35),salt*.55*vMat.w/255.);
+   float wearL=smoothstep(.30,.62,fine*.6+fbm(vWp.xz*9.)*.5),dash=step(fract(v/9.),.36),yl=(1.-smoothstep(.055,.055+aw,abs(vUvm.x)))*dash,wl=(1.-smoothstep(.05,.05+aw,abs(u-3.72)))*step(.6,vMat.w/255.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.43,.08),yl*wearL*.9); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62),wl*wearL*.75); }
+  else if(mid==13){ float dust=smoothstep(.42,.72,wide*.7+fine*.35); diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),mdet,.35),vec3(.80,.83,.88),dust*.85); mrou=mix(.12,.8,dust); }
+  float cov=up*smoothstep(.013,.036,sh+(fine-.5)*.024-(mid==24?0.:.004)); diffuseColor.rgb=mix(diffuseColor.rgb,snowTint(vWp.xz,mid==13?0.:max(mk.r,.18),sh),cov); mrou=mix(mrou,.82,cov); vec3 sr=texture(tRel,vec3(vWp.xz*.42,11.)).rgb; mnx=mix(mnx,vec2(sr.x*2.-1.,sr.y*2.-1.)*.9,cov); mcov=cov; diffuseColor.rgb*=1.-.35*mk.g; }`).replace('float ao=vMat.z>0.?vMat.z/255.:1.;','float ao=1.-.5*markAt(vWp.xz).g;'); }});
+  const hook=(mat,vert,frag,normal)=>{ mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,uni,matUni); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+GLSL+'varying vec3 vSn;').replace('#include <begin_vertex>',vert).replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+SOIL).replace('#include <color_fragment>','#include <color_fragment>\n float srou=.8;\n'+frag).replace('#include <roughnessmap_fragment>','float roughnessFactor=srou;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+normal)
+       .replace('#include <aomap_fragment>','{ float ao=1.-.55*markAt(vSn.xz).g; reflectedLight.indirectDiffuse*=ao; reflectedLight.directSpecular+=glint(vSn,vSn-cameraPosition)*reflectedLight.directDiffuse*2.6; }'); }; mat.customProgramCacheKey=()=>'sol'+(vert.length+frag.length); return mat; };
+  // grain de la neige à deux échelles, effacé au loin; g = pente du relief
+  const GRAIN=`{ float dc=distance(vSn,cameraPosition); vec3 a=texture(tRel,vec3(vSn.xz*.45,11.)).rgb,b=texture(tRel,vec3(vSn.zx*.083+.37,11.)).rgb; vec2 d=(a.xy*2.-1.)*1.05*exp(-dc*.022)+(b.xy*2.-1.)*.75*exp(-dc*.006); normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x+d.x,1.,-g.y+d.y)),0.)).xyz); }`;
   // terrain: gazon gelé là où la pelle a gratté
-  S.ground=hook(new THREE.MeshLambertMaterial({color:0xf1f3fd,map:groundMap}),where,'float sh=snowAt(vSn.xz); if(sh>=0.) diffuseColor.rgb=mix(vec3(.30,.31,.15)*(.86+.16*sin(vSn.x*3.1+sin(vSn.z*2.3)*2.)*sin(vSn.z*2.7+sin(vSn.x*1.9)*2.)+.1*sin(vSn.x*17.+vSn.z*13.)),diffuseColor.rgb,smoothstep(.001,.009,sh));');
+  S.ground=hook(new THREE.MeshStandardMaterial({color:0xffffff}),'#include <begin_vertex>\n'+where,'float sh=snowAt(vSn.xz); vec2 mk=markAt(vSn.xz); diffuseColor.rgb=snowTint(vSn.xz,mk.r,max(sh,.1)); if(sh>=0.){ float q=fbm(vSn.xz*vec2(9.,7.)); vec3 grass=mix(vec3(.115,.105,.045),vec3(.25,.215,.12),q)*(.7+.6*fbm(vSn.xz*31.)); float k=smoothstep(.001,.010,sh+(q-.5)*.004); diffuseColor.rgb=mix(grass,diffuseColor.rgb,k); srou=mix(.95,.8,k); } diffuseColor.rgb*=1.-.3*mk.g;','{ vec2 g=vec2(0.); '+GRAIN+' }');
   // relief: quatre anneaux de plus en plus grossiers, centrés sur le joueur
-  const mat=hook(new THREE.MeshLambertMaterial({color:0xf1f3fd,map:groundMap}),'vec3 transformed=position; vSn=(modelMatrix*vec4(position,1.)).xyz; float sh=max(0.,snowAt(vSn.xz)); transformed.y+=.075+sh; vSn.y=transformed.y; vMapUv=vec2(vSn.x,-vSn.z)/30.;',
-    'float sh=snowAt(vSn.xz); if(sh<.014) discard; diffuseColor.rgb*=mix(vec3(.60,.63,.72),vec3(1.),smoothstep(.014,.055,sh));',
-    '{ float q=mix(.32,1.28,smoothstep(26.,60.,distance(vSn.xz,sC))); vec2 g=vec2(snowAt(vSn.xz+vec2(q,0.))-snowAt(vSn.xz-vec2(q,0.)),snowAt(vSn.xz+vec2(0.,q))-snowAt(vSn.xz-vec2(0.,q)))/(2.*q); normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz); }');
+  const mat=hook(new THREE.MeshStandardMaterial({color:0xffffff}),'vec3 transformed=position; vSn=(modelMatrix*vec4(position,1.)).xyz; float sh=max(0.,snowAt(vSn.xz)); transformed.y+=.06+sh; vSn.y=transformed.y;',
+    'float sh=snowAt(vSn.xz); if(sh<.026) discard; vec2 mk=markAt(vSn.xz); diffuseColor.rgb=snowTint(vSn.xz,mk.r,sh)*(1.-.3*mk.g);',
+    '{ float q=mix(.32,1.28,smoothstep(26.,60.,distance(vSn.xz,sC))); vec2 g=vec2(snowAt(vSn.xz+vec2(q,0.))-snowAt(vSn.xz-vec2(q,0.)),snowAt(vSn.xz+vec2(0.,q))-snowAt(vSn.xz-vec2(0.,q)))/(2.*q); '+GRAIN+' }');
   { const p=[],ix=[]; for(let L=0;L<4;L++){ const c=RES*2**L,b=p.length/3,n=129; for(let j=0;j<n;j++)for(let i=0;i<n;i++)p.push((i-64)*c,-.008*L,(j-64)*c); for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){ if(L&&i>=33&&i<95&&j>=33&&j<95)continue; const a=b+j*n+i; ix.push(a,a+n,a+1,a+1,a+n,a+n+1); } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(ix); S.mesh=new THREE.Mesh(g,mat); S.mesh.frustumCulled=false; S.mesh.receiveShadow=true; }
   const SNAP=RES*8; S.center=(x,z)=>{ x=Math.round((x-box.x0)/SNAP)*SNAP+box.x0; z=Math.round((z-box.z0)/SNAP)*SNAP+box.z0; S.mesh.position.set(x,0,z); uni.sC.value.set(x,z); };

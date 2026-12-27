@@ -1,16 +1,17 @@
 import * as THREE from 'three';
+import { MAT } from './matter.js';
 import { Builder, G, rng, canvasTex } from './build.js';
 /* Université BOBINE (établissement inventé): coordonnées locales, x le long de la rue, +z vers la rue, chaussée à z=36. */
 export const CAMPUS={ // empreinte pour la carte et le déboisement
   shape:[[-24,14],[-14,14],[-14,6.5],[-6.5,6.5],[-6.5,12],[6.5,12],[6.5,6.5],[14,6.5],[14,14],[24,14],[24,-8],[14,-8],[14,-6.5],[-14,-6.5],[-14,-8],[-24,-8]],
   has:(x,z)=>Math.abs(x)<33&&z>-14&&z<37 };
-const BRICK=0xa9523f, STONE=0xe4dccb, COPPER=0x5b9c8a, SNOW=0xf5f7ff, WOOD=0xc99a5b, RED=0xd92f27, IRON=0x3a3f4b;
+const BRICK=0x8a4c3e, STONE=0xe4dccb, COPPER=0x5b9c8a, SNOW=0xf5f7ff, WOOD=0xc99a5b, RED=0xd92f27, IRON=0x3a3f4b;
 const smooth=(r1,r2,n)=>new THREE.CylinderGeometry(r1,r2,1,n).toNonIndexed(), TUB=smooth(.5,.5,32), PIN=smooth(.5,.12,12);
 
 export function buildCampus(scene,pos,{vc,siding,sign,roofX,win,door,spruce,maple,obb,round}){
   const g=new THREE.Group(); g.position.set(pos.x,0,pos.z); g.rotation.y=pos.ry; scene.add(g);
   const b={main:new Builder(),side:new Builder(),glow:new Builder()},m=b.main,flat=new Builder(),R=rng(41),c=Math.cos(pos.ry),s=Math.sin(pos.ry);
-  const W=(x,z)=>[pos.x+x*c+z*s,pos.z-x*s+z*c],L=(x,z)=>{const dx=x-pos.x,dz=z-pos.z;return[dx*c-dz*s,dx*s+dz*c];};
+  b.side.as(MAT.brick); const W=(x,z)=>[pos.x+x*c+z*s,pos.z-x*s+z*c],L=(x,z)=>{const dx=x-pos.x,dz=z-pos.z;return[dx*c-dz*s,dx*s+dz*c];};
   const block=(x,z,hw,hd)=>obb(...W(x,z),hw,hd,pos.ry),post=(x,z,r=.25)=>round(...W(x,z),r),put=(...a)=>{const q=sign(...a);g.add(q);return q;};
 
   // corps principal et ailes, trois étages, toits de cuivre verdi
