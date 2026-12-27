@@ -27,6 +27,9 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
 - `js/parked.js` : autos stationnées du village, mêmes carrosseries allégées selon la distance.
 - `js/garage.js` : garage Ti-Boulon (inventé), à côté du concessionnaire, et son atelier. `js/tune.js` : ailerons, motifs, jantes, néons, fumée et leurs prix.
 - `js/drift.js` : traces de pneus et nuage du mode drift.
+- `js/patrouille.js` : police de la route. À plus de 170 km/h devant un policier (600 sur l'autoroute), il poursuit l'auto et peut mener en prison, dans `js/police.js`.
+- `js/autoroute.js` : autoroute des Aurores, cinq kilomètres entre Saint-Flocon et Port-Aurore, limite de 600 km/h. Son tracé est dans `js/relief.js`, la lumière de ses lampadaires dans `js/matter.js`.
+- `js/saisons.js` : herbe haute et fleurs autour du joueur. Les quatre saisons (touche V) changent aussi `js/matter.js`, `js/snow.js`, `js/nature.js` et `js/nuit.js`.
 - `js/iga.js` : épicerie IGA de la rue du Quai, extérieur et intérieur, avec 36 aliments. Le nom est écrit dans la police du jeu; le logo officiel n'est pas utilisé.
 - `js/ski.js` : mont Saint-Flocon (inventé), trois pistes, slalom chronométré, tremplins et télésiège.
 - `js/photos.js`, `photos/` : photos CC0 pour les tests, avec la source de chacune. Elles n'illustrent pas de vraies propriétés à vendre.

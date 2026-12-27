@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nightly } from './matter.js';
+import { nightly, SEASON } from './matter.js';
 import { bodyOf } from './bodies.js';
 import { materials, Soup } from './coach.js';
 import { livree, NOM } from './livree.js';
@@ -13,7 +13,9 @@ function merge(id,q,bare){ const o=bodyOf(id,q),m=materials(),out={p:[],n:[],c:[
   const w=new Soup(),d=new Soup(),s=new Soup(),n=q<.2?10:20; for(const e of o.wheels){ const R=new THREE.Matrix4().makeRotationZ(-Math.PI/2); w.geo(new THREE.CylinderGeometry(e.r,e.r,e.w,n),true,R.clone().setPosition(e.x,e.y,e.z)); d.geo(new THREE.CylinderGeometry(e.r*.66,e.r*.66,.02,n),true,R.clone().setPosition(e.x+e.w/2+.004,e.y,e.z)); } if(!bare){const [y,z,W,L]=ROOF[id];s.blob([0,y+.03,z],[W,.20,L],.55,false);}
   put(out,w.build(),new THREE.Color(0x15161a)); put(out,d.build(),new THREE.Color(0xa9b0bd)); if(!bare)put(out,s.build(),new THREE.Color(0xf5f7ff));
   const geo=(a)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(a.n,3));if(a.c)g.setAttribute('color',new THREE.Float32BufferAttribute(a.c,3));return g;}; const far=q<.2; return [geo(weld(paint,far?.05:.012)),geo(weld(out,far?.085:.022))]; }
-export function buildParked(scene,list){ const mp=nightly(new THREE.MeshLambertMaterial({side:THREE.DoubleSide})),mr=nightly(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})),C=new THREE.Color(),V=new THREE.Vector3(),sets=[]; mp.shadowSide=mr.shadowSide=THREE.FrontSide;
+// la neige du toit (sa couleur exacte) disparaît avec l'hiver
+const bareRoof=m=>{ const old=m.onBeforeCompile,key=m.customProgramCacheKey(); m.onBeforeCompile=(s,r)=>{ old.call(m,s,r); s.uniforms.uSnow=SEASON.snow; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uSnow;').replace('#include <begin_vertex>','#include <begin_vertex>\n if(uSnow<.5&&color.r>.905&&color.r<.92&&color.b>.995)transformed=vec3(0.,.6,0.);'); }; m.customProgramCacheKey=()=>key+'toit'; };
+export function buildParked(scene,list){ const mp=nightly(new THREE.MeshLambertMaterial({side:THREE.DoubleSide})),mr=nightly(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})),C=new THREE.Color(),V=new THREE.Vector3(),sets=[]; mp.shadowSide=mr.shadowSide=THREE.FrontSide; bareRoof(mr);
   const all=list.map((e,i)=>{ const q=e.m.elements,k=e.kind??[0,1,0,2,1,0,2,3,0,1][i*7%10],[hw,hd]=SIZE[k],h=Math.atan2(q[8],q[10]),x=q[12],z=q[14]; return {...e,i,k,id:KINDS[k],x,z,h,gone:false,box:{x,z,hw,hd,c:Math.cos(h),s:Math.sin(h)}}; });
   KINDS.forEach((id,k)=>{ const cars=all.filter(e=>e.k===k); if(!cars.length)return; const mk=(gs,n,cast)=>gs.map((g,i)=>{const m=new THREE.InstancedMesh(g,i?mr:mp,n);m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;m.userData.step=1;m.count=0;m.setColorAt(0,C);scene.add(m);return m;}), low=merge(id,.14,k>=BARE); sets.push({cars,max:Math.min(cars.length,6),lod:[mk(merge(id,.4,k>=BARE),6,true),mk(low,cars.length,true),mk(low,cars.length,false)]}); });
   for(const c of all)if(c.livery){ c.nom=NOM[c.livery]; const d=c.dress=livree(c.livery); d.matrixAutoUpdate=false; d.matrix.copy(c.m); scene.add(d); }

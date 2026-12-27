@@ -969,7 +969,15 @@ Aucune porte n'est un décor : tout bâtiment fermé du village et de Port-Auror
 
 La vue par les fenêtres est prise dans la vraie ville, à la hauteur de la pièce, de jour comme de nuit. Les plans ne se chargent qu'à la première porte ouverte. Entrer prend environ une seconde, et la mémoire ne grossit pas d'une visite à l'autre. Un rechargement ramène dans la même pièce, au même étage.
 
-## 36. Mise en ligne
+## 36. Police de la route, cinéma, achat de maisons, saisons et autoroute
+
+- **Police de la route.** Une vingtaine de policiers avec un radar et leur auto au bord des rues des deux villes, avec des panneaux « Maximum 170 ». À plus de 170 km/h à moins de 20 m de l'un d'eux, il allume ses gyrophares et suit exactement le trajet du joueur. Il l'arrête s'il reste collé assez longtemps et l'amène en cellule : 20 secondes d'attente ou une caution. On le sème avec 300 m d'avance ou en se cachant dans un bâtiment. Limite dans la constante `LIMITE`.
+- **Cinéma.** Une salle avec écran, sièges et maïs soufflé, qui joue un dessin animé original et les vidéos que la personne choisit sur son appareil. Aucun contenu protégé dans le projet.
+- **Acheter une maison.** Bouton vert « Acheter » (touche O) sur la carte de l'annonce et dans la fiche. L'argent sort de la poche, la pancarte devient « Ta maison », un bouton « Aller à ma maison » apparaît et on peut la revendre au même prix. L'achat survit au rechargement.
+- **Saisons.** Touche V ou bouton : hiver, printemps, été, automne, avec un fondu, et le choix est gardé. Sans neige : gazon, trottoirs, lac et rivière en eau qui repoussent le joueur, arbres en feuilles de la couleur de la saison, herbes et fleurs, vêtements légers, ballons d'eau au lieu des boules de neige, dek hockey, ski sur gazon. Le village reste exactement le même.
+- **Autoroute des Aurores.** Cinq kilomètres au fond de la vallée, du chemin de l'Aéroport à la rue de la Marée de Port-Aurore. Deux fois trois voies de 3,9 m, muret central, glissières, lampadaires doubles tous les 60 m, portiques verts avec les distances, panneaux « Maximum 600 », forêt des deux côtés. Le relief est aplani autour du tracé. Port-Aurore se construit derrière un court fondu à l'entrée. L'itinéraire peut aller d'une ville à l'autre, bouton « Prendre l'autoroute » dans les annonces.
+
+## 37. Mise en ligne
 
 Facultatif : il faut un dépôt GitHub et un compte Azure. Ne crée aucune ressource et ne rends rien public sans l'accord de la personne.
 

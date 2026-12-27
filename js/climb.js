@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { warm } from './matter.js';
 /* Sauter et grimper. Les surfaces sont lues dans les maillages eux-mêmes: on garde les triangles autour du joueur, rangés par cases,
    puis on demande « quel est le plancher ici ? » ou « est-ce que le corps passe ? ». Tout ce qui se voit peut donc servir d'appui. */
 const CELL=.8, N=28, R=CELL*N/2, FLAT=.64; // FLAT: au-delà de 50 degrés, on glisse
@@ -11,7 +12,7 @@ export function makeSurface(){
     const k=T.length; T.push(ax,az,bx,bz,cx,cz,-nx/ny,-nz/ny,ay+(nx*ax+nz*az)/ny,ny/l); // y = a·x + b·z + c
     for(let j=lim(Math.floor((z0-oz)/CELL)),j1=lim(Math.floor((z1-oz)/CELL));j<=j1;j++)for(let i=lim(Math.floor((x0-ox)/CELL)),i1=lim(Math.floor((x1-ox)/CELL));i<=i1;i++)cells[j*N+i].push(k); };
   const mesh=(g,mat)=>{ const p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count; if(!ix&&p.array.constructor===Float32Array&&!p.isInterleavedBufferAttribute){ // chemin rapide: triangles déjà en coordonnées du monde ou presque
-      const a=p.array,e=mat.elements,id=e[0]===1&&e[10]===1&&!e[12]&&!e[13]&&!e[14]&&!e[2]&&e[5]===1; for(let i=0;i<n*3;i+=9){ if(id){const x=a[i],z=a[i+2];if(x<ox-60||x>ox+2*R+60||z<oz-60||z>oz+2*R+60)continue;tri(a[i],a[i+1],a[i+2],a[i+3],a[i+4],a[i+5],a[i+6],a[i+7],a[i+8]);} else {A.fromArray(a,i).applyMatrix4(mat);B.fromArray(a,i+3).applyMatrix4(mat);C.fromArray(a,i+6).applyMatrix4(mat);tri(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z);} } return; }
+      const s=warm()&&g.attributes.aMat?.array,a=p.array,e=mat.elements,id=e[0]===1&&e[10]===1&&!e[12]&&!e[13]&&!e[14]&&!e[2]&&e[5]===1; for(let i=0;i<n*3;i+=9){ if(s){const q=s[i/3*4];if(q===11||q>31&&q<64)continue;} if(id){const x=a[i],z=a[i+2];if(x<ox-60||x>ox+2*R+60||z<oz-60||z>oz+2*R+60)continue;tri(a[i],a[i+1],a[i+2],a[i+3],a[i+4],a[i+5],a[i+6],a[i+7],a[i+8]);} else {A.fromArray(a,i).applyMatrix4(mat);B.fromArray(a,i+3).applyMatrix4(mat);C.fromArray(a,i+6).applyMatrix4(mat);tri(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z);} } return; }
     for(let i=0;i<n;i+=3){ const q=j=>ix?ix.getX(j):j; A.fromBufferAttribute(p,q(i)).applyMatrix4(mat);B.fromBufferAttribute(p,q(i+1)).applyMatrix4(mat);C.fromBufferAttribute(p,q(i+2)).applyMatrix4(mat);tri(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z); } };
   const close=(g,mat)=>{ if(!g.boundingSphere)g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(mat); return Math.abs(S.center.x-ox-R)<S.radius+R&&Math.abs(S.center.z-oz-R)<S.radius+R; };
   const shows=o=>{ for(;o;o=o.parent)if(!o.visible)return false; return true; };

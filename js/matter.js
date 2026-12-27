@@ -7,12 +7,22 @@ export const MAT={paint:0,clap:1,brick:2,stone:3,shake:4,roof:5,log:6,plank:7,co
 const T={ 0:[0,1.6,.45,.25,.62,0], 1:[1,1.36,.8,1,.7,0], 2:[2,1.5,.78,1.1,.92,0], 3:[3,2.4,1,1.2,.95,0], 4:[4,1.5,1,1,.9,0], 5:[5,2.1,.6,.55,.95,0], 6:[6,1.9,.9,1.15,.8,0], 7:[7,.72,1,1,.88,0], 8:[8,2.6,.9,.7,.9,0], 9:[9,3.4,1,.9,.9,0], 10:[10,.9,1,1.2,.95,0], 11:[11,2.2,.6,.8,.72,0], 12:[12,1.3,1,.9,.75,0], 13:[13,5,.35,.4,.16,0], 14:[14,1.3,1,1.5,.95,0], 15:[15,6,.6,.5,.9,0], 16:[0,1.2,.3,.12,.36,.75], 17:[0,3,0,.05,.04,0], 18:[0,1.6,.3,.1,.42,.25], 19:[0,1.2,.25,.1,.5,0], 20:[0,1.1,.7,1.3,.95,0], 21:[0,1,0,0,.5,0], 22:[0,.6,.5,.3,.9,0], 23:[0,.35,.5,.6,.98,0], 24:[9,3.4,.9,.8,.88,0] }, N=25;
 const arr=(i,f=v=>v)=>`float[${N}](${Array.from({length:N},(_,k)=>f((T[k]||T[0])[i]).toFixed(4)).join(',')})`;
 export const NIGHT={value:0}; // 0: plein jour, 1: pleine nuit
-export const uni={ tDet:{value:null}, tRel:{value:null}, uSun:{value:new THREE.Vector3(0,1,0)}, uTime:{value:0}, uNight:NIGHT, tLamp:{value:null}, uBeamP:{value:new THREE.Vector4()}, uBeamD:{value:new THREE.Vector4(0,0,1,.9)} };
+/* Saisons: 0 hiver, 1 printemps, 2 été, 3 automne. Les pièces portent leur matière plus 32 (là seulement en hiver), 64 (là seulement sans neige) ou 128 (glace qui devient de l'eau). */
+export const SEASON={ s:{value:0}, snow:{value:1}, wet:{value:1} }, warm=()=>SEASON.s.value>0;
+export const turnTo=s=>{ SEASON.s.value=s; SEASON.snow.value=s?0:1; SEASON.wet.value=[1,.5,.04,.34][s]; };
+const VEIL=`{ float ki=floor(aMat.x/32.+.002),mi=aMat.x-ki*32.; if(uSnow<.5?(ki==1.||abs(mi-11.)<.5):ki==2.)transformed=vec3(0.,-900.,0.); }`;
+// matière ordinaire qui respecte les saisons
+export const veiled=(m,key='')=>{ const old=m.onBeforeCompile; m.onBeforeCompile=(s,r)=>{ old?.call(m,s,r); s.uniforms.uSnow=SEASON.snow; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMat;uniform float uSnow;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+VEIL); }; m.customProgramCacheKey=()=>'saison'+m.type+key; return m; };
+let veilDepth=null; export const snowDepth=()=>veilDepth??=veiled(new THREE.MeshDepthMaterial(),'ombre');
+export const uni={ uSea:SEASON.s, uSnow:SEASON.snow, uWet:SEASON.wet, tDet:{value:null}, tRel:{value:null}, uSun:{value:new THREE.Vector3(0,1,0)}, uTime:{value:0}, uNight:NIGHT, tLamp:{value:null}, uBeamP:{value:new THREE.Vector4()}, uBeamD:{value:new THREE.Vector4(0,0,1,.9)} };
 /* Lumière de nuit: une carte vue du dessus porte toutes les flaques de lumière des lampadaires (moitié haute: le village, moitié basse: Port-Aurore), et un faisceau suit l'auto, l'avion ou le skieur. Rien n'est calculé le jour. */
 export const LAMPMAP={W:1840,H:1080,at:[[-1420,-520],[-1620,-5740]]};
 const NIGHTGLSL=`uniform float uNight;uniform sampler2D tLamp;uniform vec4 uBeamP,uBeamD;
+float hwS(float a,float b,float v){ v=clamp((v-a)/(b-a),0.,1.); return v*v*(3.-2.*v); }
+float hwX(float z){ float a=-1290.-190.*hwS(-600.,-4600.,z)+90.*sin(z/620.)*hwS(-900.,-1500.,z)*hwS(-4900.,-4200.,z); return mix(mix(-900.,a,hwS(30.,-1500.,z)),-1120.,hwS(-3600.,-4880.,z)); }
 vec3 nightLight(vec3 p,vec3 n){ if(uNight<.002)return vec3(0.); vec3 o=vec3(0.); float far=step(p.z,-2600.); vec2 q=(p.xz-mix(vec2(-1420.,-520.),vec2(-1620.,-5740.),far))/vec2(1840.,1080.);
  if(q.x>0.&&q.x<1.&&q.y>.002&&q.y<.998){ vec3 m=texture2D(tLamp,vec2(q.x,(q.y+far)*.5)).rgb; o+=m*m*2.1*(1.-smoothstep(3.6,8.6,p.y))*(.34+.66*clamp(n.y,0.,1.)); }
+ if(p.z<-110.&&p.z>-4830.){ float X=hwX(p.z); if(abs(p.x-X)<70.){ float s=hwX(p.z+1.)-X,l=sqrt(1.+s*s),u=(p.x-X)/l,m=mod(p.z+u*s/l,60.)-30.,a=(abs(u)-6.)/13.,b=m/21.; o+=vec3(1.,.72,.40)*1.15*exp(-(a*a+b*b)*1.5)*(1.-smoothstep(5.,9.6,p.y))*(.34+.66*clamp(n.y,0.,1.)); } }
  if(uBeamP.w>0.){ vec3 d=p-uBeamP.xyz; float L=max(length(d),.4); d/=L; float c=dot(d,uBeamD.xyz),b=smoothstep(uBeamD.w,1.,c); o+=vec3(1.,.95,.84)*uBeamP.w*b*b/(1.+L*L*.0035)*(.22+.78*clamp(dot(n,-d),0.,1.)); }
  return o*uNight; }\n`;
 export function nightly(m){ const old=m.onBeforeCompile,own=Object.hasOwn(m,'customProgramCacheKey')?m.customProgramCacheKey:null,sig=own?null:old.toString(); m.onBeforeCompile=(s,r)=>{ old.call(m,s,r); for(const k of ['uNight','tLamp','uBeamP','uBeamD'])s.uniforms[k]=uni[k];
@@ -56,11 +66,12 @@ THREE.ShaderChunk.fog_fragment=fogAt('1.'); export const SOFTFOG=fogAt('.40'); /
 /* ---------- lumière du ciel ---------- */
 let env=null,by=null; const envs=[]; export const skyEnv=()=>env;
 // ciel de jour ou de nuit pour les reflets; rend [l'ancien, le nouveau]
-export function useEnv(k){ const o=env; if(k&&!envs[1])envs[1]=buildEnv(...by,1); env=envs[k]||env; return [o,env]; }
-export function buildEnv(renderer,sun,dark=0){ const s=new THREE.Scene(),sky=makeSky(sun,{value:dark}),b=(c,k=1)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k*(dark?.022:1)),fog:false,toneMapped:false}); s.add(sky);
-  const g=new THREE.Mesh(new THREE.CircleGeometry(800,48).rotateX(-Math.PI/2).translate(0,-2.2,0),b(0xffffff)); dark?g.material.color.setRGB(.020,.027,.045):g.material.color.setRGB(.80,.78,.78); s.add(g);
+export function useEnv(k){ if(warm())k+=2; const o=env; envs[k]??=buildEnv(...by,k&1,k>1); env=envs[k]; return [o,env]; }
+export const isEnv=t=>envs.includes(t);
+export function buildEnv(renderer,sun,dark=0,green=false){ const s=new THREE.Scene(),sky=makeSky(sun,{value:dark}),b=(c,k=1)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k*(dark?.022:1)),fog:false,toneMapped:false}); s.add(sky);
+  const g=new THREE.Mesh(new THREE.CircleGeometry(800,48).rotateX(-Math.PI/2).translate(0,-2.2,0),b(0xffffff)); dark?g.material.color.setRGB(...(green?[.007,.011,.012]:[.020,.027,.045])):g.material.color.setRGB(...(green?[.20,.22,.13]:[.80,.78,.78])); s.add(g);
   // ligne d'horizon: maisons et arbres, pour que les vitres et les autos reflètent une rue
-  for(let i=0;i<72;i++){ const a=i/72*6.2832,q=(i*.618)%1,tree=q<.45,h=tree?16+20*((i*.37)%1):15+13*((i*.71)%1),m=new THREE.Mesh(new THREE.BoxGeometry(tree?12:24,h,8),b([0x39423f,0x7d6a5c,0x9a958c,0x6f7c8c][tree?0:1+i%3],tree?.5:.8)); m.position.set(Math.sin(a)*150,h/2-3,Math.cos(a)*150); m.rotation.y=a; s.add(m); if(!tree){const r=new THREE.Mesh(new THREE.BoxGeometry(25,2.4,9),b(0xdfe6f2,.7));r.position.set(Math.sin(a)*149.5,h-2,Math.cos(a)*149.5);r.rotation.y=a;s.add(r);} }
+  for(let i=0;i<72;i++){ const a=i/72*6.2832,q=(i*.618)%1,tree=q<.45,h=tree?16+20*((i*.37)%1):15+13*((i*.71)%1),m=new THREE.Mesh(new THREE.BoxGeometry(tree?12:24,h,8),b([0x39423f,0x7d6a5c,0x9a958c,0x6f7c8c][tree?0:1+i%3],tree?.5:.8)); m.position.set(Math.sin(a)*150,h/2-3,Math.cos(a)*150); m.rotation.y=a; s.add(m); if(!tree){const r=new THREE.Mesh(new THREE.BoxGeometry(25,2.4,9),b(green?0x5a5048:0xdfe6f2,.7));r.position.set(Math.sin(a)*149.5,h-2,Math.cos(a)*149.5);r.rotation.y=a;s.add(r);} }
   const p=new THREE.PMREMGenerator(renderer); const out=p.fromScene(s,.01,.1,2000).texture; p.dispose(); s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();}); return out; }
 
 export async function loadMatter(renderer,sun){ uni.uSun.value.copy(sun).normalize();
@@ -77,6 +88,15 @@ float fbm(vec2 p){return vnoise(p)*.5+vnoise(p*2.03+7.1)*.27+vnoise(p*4.1+3.7)*.
 export const TBN=`mat3 tbnOf(vec3 eye,vec3 N,vec2 uv){vec3 q0=dFdx(eye),q1=dFdy(eye);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0),t=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float d=max(dot(t,t),dot(u,u)),k=d==0.?0.:inversesqrt(d);return mat3(t*k,u*k,N);}\n`;
 // éclats de neige: chaque grain a son orientation et s'allume sous un seul angle
 export const GLINT=`float glint(vec3 p,vec3 v){float d=length(v);if(d>16.)return 0.;vec3 q=p*110.;vec2 c=floor(q.xz+q.y*.7);float a=h21(c),b=h21(c+17.3);float s=fract(a*7.+dot(v/d,vec3(a*9.,b*7.,a*b*11.))*3.);vec2 f=fract(q.xz+q.y*.7)-.5;return step(.962,b)*smoothstep(.93,1.,s)*smoothstep(.45,.1,length(f))*(1.-d/16.);}\n`;
+// gazon, fleurs et feuilles mortes; dc = distance à l'œil
+export const TURF=`vec3 leafCol(float a){ return a<.28?vec3(.46,.055,.018):a<.56?vec3(.62,.19,.018):a<.82?vec3(.70,.40,.045):vec3(.26,.125,.045); }
+vec4 leaves(vec2 p,float dens,float dc){ vec3 col=vec3(0.); float al=0.; for(int i=0;i<3;i++){ float fi=float(i); vec2 q=mod(p*(6.4+fi*1.7)+fi*31.7,977.),c=floor(q),f=fract(q)-.5; float a=h21(c+fi*3.),b=h21(c+7.1); f-=(vec2(h21(c+3.3),h21(c+5.7))-.5)*.46; float s=sin(a*6.283),k=cos(a*6.283); f=mat2(k,-s,s,k)*f; float th=atan(f.y,f.x),r=length(f),lobe=.30*(.62+.38*abs(cos(th*2.5)))*(1.+.18*cos(th)); float aa=max(fwidth(r),.015),on=step(b,dens)*smoothstep(lobe+aa,lobe-aa,r); vec3 L=leafCol(h21(c+1.9))*(.62+.62*h21(c+11.))*(1.-.35*smoothstep(.03,.0,abs(f.y))); col=mix(col,L,on); al=max(al,on); } float far=smoothstep(9.,26.,dc); return vec4(mix(col,vec3(.47,.18,.03),far),mix(al,dens*.62,far)); }
+vec3 turf(vec2 p,float dc){ float big=fbm(p*.045+3.),mid=fbm(p*.41),fin=fbm(mod(p,64.)*7.5),bl=vnoise(mod(p,64.)*vec2(47.,43.)); vec3 lo,hi,dry; float kd;
+ if(uSea<1.5){lo=vec3(.066,.120,.022);hi=vec3(.165,.262,.045);dry=vec3(.255,.215,.105);kd=.75;} else if(uSea<2.5){lo=vec3(.043,.100,.016);hi=vec3(.118,.208,.032);dry=vec3(.190,.215,.060);kd=.55;} else {lo=vec3(.088,.108,.026);hi=vec3(.195,.190,.048);dry=vec3(.265,.200,.078);kd=.8;}
+ vec3 t=texture(tDet,vec3(p*.62,14.)).rgb*2.5; vec3 g=mix(lo,hi,clamp(.10+.55*mid+.50*fin,0.,1.)); g=mix(g,dry,smoothstep(.50,.74,big*.6+mid*.4)*kd); float near=exp(-dc*.045); g*=mix(1.,(.50+.95*bl)*mix(1.,dot(t,vec3(.33)),.55),near);
+ if(uSea>2.5){ vec4 l=leaves(p,.10+.66*smoothstep(.36,.66,fbm(p*.17+9.)),dc); g=mix(g,l.rgb,l.a*.94); }
+ else { vec2 q=mod(p*3.1,977.),c=floor(q),f=fract(q)-.5-(vec2(h21(c+3.3),h21(c+5.7))-.5)*.6; float patchy=smoothstep(.50,.68,fbm(p*.13+21.)),r=length(f),on=step(h21(c+7.7),patchy*(uSea<1.5?.42:.26))*(1.-smoothstep(8.,24.,dc)); vec3 fl=uSea<1.5||h21(c+2.2)<.35?vec3(.80,.55,.02):vec3(.74,.74,.70); g=mix(g,fl*(.7+.5*h21(floor(f*40.)+c)),on*smoothstep(.115,.085,r)); }
+ return g; }\n`;
 const GLASS=`vec3 room(vec2 p,vec2 hw,vec3 V,vec3 N,float seed,float lit){ vec3 T=normalize(cross(vec3(0.,1.,0.),N)),d=vec3(dot(V,T),V.y,max(.05,dot(V,-N)));
   float r1=fract(seed*17.31),r2=fract(seed*43.7),r3=fract(seed*91.13),rw=max(hw.x+.7+r1,1.5),y0=-(hw.y+.95),y1=hw.y+.4,dz=2.8+r2*1.6; vec3 warm=vec3(1.,.70,.38);
   vec3 i=1./(d+vec3(1e-4)); float tx=((d.x>0.?rw:-rw)-p.x)*i.x,ty=((d.y>0.?y1:y0)-p.y)*i.y,tz=dz*i.z,t=min(tx,min(ty,tz)); vec3 h=vec3(p,0.)+d*t;
@@ -87,9 +107,9 @@ const GLASS=`vec3 room(vec2 p,vec2 hw,vec3 V,vec3 N,float seed,float lit){ vec3 
 /* opts.id: matière quand le sommet n'en porte pas; opts.more(shader): ajouts */
 export function townMat(opts={}){ const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,...opts.mat}); const def=opts.id||0;
   m.onBeforeCompile=s=>{ Object.assign(s.uniforms,uni);
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMat;attribute vec2 aUv;flat varying vec4 vMat;varying vec2 vUvm;varying vec3 vWp;varying vec3 vWn;')
-      .replace('#include <begin_vertex>',`#include <begin_vertex>\n vMat=aMat;${def?`if(vMat.x<.5)vMat.x=${def.toFixed(1)};`:''} vUvm=aUv/256.; { vec4 wq=vec4(transformed,1.); vec3 wn=objectNormal;\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq; wn=mat3(instanceMatrix)*wn;\n#endif\n vWp=(modelMatrix*wq).xyz; vWn=normalize(mat3(modelMatrix)*wn); }`);
-    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray tDet,tRel;uniform vec3 uSun;flat varying vec4 vMat;varying vec2 vUvm;varying vec3 vWp;varying vec3 vWn;
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMat;attribute vec2 aUv;uniform float uSnow;flat varying float vKi;flat varying vec4 vMat;varying vec2 vUvm;varying vec3 vWp;varying vec3 vWn;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>\n vMat=aMat; vKi=floor(vMat.x/32.+.002); vMat.x-=vKi*32.; if(uSnow<.5?(vKi==1.${opts.turf?'':'||abs(vMat.x-11.)<.5'}):vKi==2.)transformed=vec3(0.,-900.,0.); ${def?`if(vMat.x<.5)vMat.x=${def.toFixed(1)};`:''} vUvm=aUv/256.; { vec4 wq=vec4(transformed,1.); vec3 wn=objectNormal;\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq; wn=mat3(instanceMatrix)*wn;\n#endif\n vWp=(modelMatrix*wq).xyz; vWn=normalize(mat3(modelMatrix)*wn); }`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray tDet,tRel;uniform vec3 uSun;uniform float uSnow,uSea,uWet,uTime;flat varying float vKi;flat varying vec4 vMat;varying vec2 vUvm;varying vec3 vWp;varying vec3 vWn;
 const float LAY[${N}]=${arr(0)},SCL[${N}]=${arr(1,v=>1/v)},AMT[${N}]=${arr(2)},NST[${N}]=${arr(3)},ROU[${N}]=${arr(4)},MET[${N}]=${arr(5)};\n`+NOISE+TBN+GLINT+GLASS)
       .replace('#include <color_fragment>',`int mid=int(vMat.x+.5); vec2 muv=vUvm*SCL[mid]; vec3 mdet=texture(tDet,vec3(muv,LAY[mid])).rgb*2.5,mrel=texture(tRel,vec3(muv,LAY[mid])).rgb; vec2 mnx=(mrel.xy*2.-1.)*NST[mid]; if(mid==2)mdet=mix(vec3(dot(mdet,vec3(.35,.45,.2))),mdet,.45); float mrou=clamp(ROU[mid]+(mrel.z-.6)*.35,.04,1.),mmet=MET[mid],mcov=0.; vec3 WN=normalize(vWn);
  #include <color_fragment>
@@ -99,8 +119,8 @@ const float LAY[${N}]=${arr(0)},SCL[${N}]=${arr(1,v=>1/v)},AMT[${N}]=${arr(2)},N
   if(mid==18){ float r=fract(vUvm.x*2.2),a=fwidth(vUvm.x*2.2),l=smoothstep(.0,.05+a,r)*smoothstep(.0,.05+a,1.-r); diffuseColor.rgb*=mix(.72,1.,l); mnx.x+=(r<.5?1.:-1.)*(1.-smoothstep(.02,.10+a,min(r,1.-r)))*.8*clamp(1.-a*2.,0.,1.); }
   if(mid==19){ float r=fract(vWp.y*8.4),a=fwidth(vWp.y*8.4),k=clamp(1.-a*1.6,0.,1.); diffuseColor.rgb*=1.-(.30*smoothstep(.86,1.,r)-.05*smoothstep(.0,.6,r))*k; mnx.y+=(smoothstep(.80,1.,r)*-.9+.10)*k; }
   if(abs(WN.y)<.5&&mid!=11){ diffuseColor.rgb*=1.-.16*wear*(1.-smoothstep(.0,2.4,vWp.y))-.10*(wear-.5); }
-  mcov=vMat.y/255.; if(mcov>0.){ float n=fbm(vWp.xz*2.3+vWp.y)*.6+fbm(vWp.xz*.45)*.4; mcov=smoothstep(0.,.16,WN.y+(n-.5)*1.1-mix(1.25,.2,mcov)); }
-  if(mid==11)mcov=1.; if(mcov>0.){ vec2 su=vWp.xz+vec2(vWp.y*.6); vec3 sd=texture(tDet,vec3(su*.42,11.)).rgb*2.5,sr=texture(tRel,vec3(su*.42,11.)).rgb; vec3 base=mid==11?diffuseColor.rgb:vec3(.88,.905,.95); diffuseColor.rgb=mix(diffuseColor.rgb,base*mix(vec3(1.),sd,.5),mcov); mnx=mix(mnx,(sr.xy*2.-1.)*.75,mcov); mrou=mix(mrou,.7,mcov); mmet*=1.-mcov; } }
+  mcov=vMat.y/255.*uSnow; if(mcov>0.){ float n=fbm(vWp.xz*2.3+vWp.y)*.6+fbm(vWp.xz*.45)*.4; mcov=smoothstep(0.,.16,WN.y+(n-.5)*1.1-mix(1.25,.2,mcov)); }
+  if(mid==11)mcov=uSnow; if(mcov>0.){ vec2 su=vWp.xz+vec2(vWp.y*.6); vec3 sd=texture(tDet,vec3(su*.42,11.)).rgb*2.5,sr=texture(tRel,vec3(su*.42,11.)).rgb; vec3 base=mid==11?diffuseColor.rgb:vec3(.88,.905,.95); diffuseColor.rgb=mix(diffuseColor.rgb,base*mix(vec3(1.),sd,.5),mcov); mnx=mix(mnx,(sr.xy*2.-1.)*.75,mcov); mrou=mix(mrou,.7,mcov); mmet*=1.-mcov; } }
  /*sol*/`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mrou*roughness;').replace('#include <metalnessmap_fragment>','float metalnessFactor=max(mmet,metalness);')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(tbnOf(-vViewPosition,normal,vUvm)*vec3(mnx,1.));')

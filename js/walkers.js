@@ -26,6 +26,8 @@ export function makeWalkers(scene,{nodes,edges,burst}){
   const api={ L,air,say,grow,on:null,extra:null,solid:null,
     throwFrom(x,y,z,vx,vy,vz,by=null){ if(air.length<24)air.push({x,y,z,vx,vy,vz,by,t:0}); },
     reset(){ filled=false; },
+    // boules de neige l'hiver, ballons d'eau le reste de l'année
+    season(s){ const w=s>0; white.color.setHex(w?0x2f8fe8:0xffffff); white.emissive.setHex(w?0x0a2f52:0x566080); splat.visible=!w; HI[3]=['Fait frette, hein ?','Enfin le printemps !','Y fait chaud, hein ?','Belles couleurs !'][s]; HIT[4]=w?'Je suis tout trempé !':'Ma tuque !'; HIT[5]=w?'C’est frette !':'C’est la guerre !'; },
     // at: joueur {x,z,foot}, car: auto {x,z,vx,vz}, others: autres personnes qu'on peut toucher [{x,z,o}]
     tick(dt,p,car){ if(!filled||was&&Math.hypot(p.x-was.x,p.z-was.z)>120){for(const o of L)place(o,p.x,p.z,true);filled=true;} was={x:p.x,z:p.z}; const speed=Math.hypot(car.vx,car.vz);
       for(const o of L){ const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz); if(d>185){place(o,p.x,p.z);continue;}
