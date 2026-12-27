@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { people } from './gens.js';
 import { Builder, G, canvasTex } from './build.js';
 import { nightly } from './matter.js';
-/* La police de la route. Des policiers surveillent la vitesse au bord des rues, radar en main, à côté de leur auto. À plus de 170 km/h
+/* La police de la route. Des policiers surveillent la vitesse au bord des rues, radar en main, à côté de leur auto. À plus de 100 km/h
    devant l'un d'eux, il part à ta poursuite: gyrophares, sirène, et il suit exactement ton trajet. Il t'arrête s'il reste collé assez longtemps;
    on le sème en gardant 300 m d'avance ou en se cachant dans un bâtiment. */
-export const LIMITE=170, POSTES=[]; const REACH=20, VMAX=36, GAP=5.6, LOST=300, {hypot,atan2,sin,cos,min,max,abs,exp,PI}=Math, wrap=a=>atan2(sin(a),cos(a));
+export const LIMITE=100, POSTES=[]; const REACH=20, VMAX=36, GAP=5.6, LOST=300, {hypot,atan2,sin,cos,min,max,abs,exp,PI}=Math, wrap=a=>atan2(sin(a),cos(a));
 const LIME=0xc6e02c, NAVY=0x14203c, SKIN=[0xe8b796,0xc98f6b,0xf0c9ab,0x8d5a3c];
 
 // choisit les postes: loin les uns des autres, du bon côté de la rue, sans gêner une auto déjà stationnée. cars: [{x,z}], away: [[x,z,rayon]]
