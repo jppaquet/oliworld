@@ -1,0 +1,9 @@
+# macOS
+.DS_Store
+
+# réglages locaux et secrets: ce dépôt est public
+.env*
+.claude/settings.local.json
+
+# journaux
+*.log

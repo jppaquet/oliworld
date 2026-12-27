@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr-CA"><head><meta charset="utf-8">
+<title>Tour du quartier</title>
+<meta name="claude:search" content="Un jeu 3D immobilier en français : on conduit une petite voiture dans un village québécois enneigé fictif, on peut débarquer, marcher, patiner et se promener sur le campus d'une université, faire du ski alpin chronométré sur trois pistes, acheter et conduire d'autres modèles de voitures chez un concessionnaire, dont une décapotable sport, les personnaliser au garage avec des ailerons, des motifs et des néons, faire des drifts, faire son épicerie à pied dans un supermarché, on s'arrête devant les maisons à vendre et on les visite à la première personne, du sous-sol à l'étage. Une boule disco avec musique et LED s'allume au sous-sol. Carte, itinéraire, filtres, fiches, calcul d'hypothèque et photos accrochées aux murs. Simulateur de conduite et visite virtuelle de maisons.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b4ea2'/%3E%3Cpath d='M6 16 16 7l10 9v10H6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js"}}</script>
+</head><body data-mode="intro">
+<canvas id="view" aria-label="Vue 3D de Saint-Flocon"></canvas>
+<div id="fade" class="on"></div>
+
+<main id="intro"><div class="sign">
+  <h1>Tour du quartier</h1>
+  <p>Soixante-huit maisons à vendre à Saint-Flocon. Prends la voiture, arrête-toi devant celle qui te plaît et entre la visiter.</p>
+  <div class="row"><button id="go" class="go" disabled>Déneigement des rues…</button><button id="see" disabled>Voir la liste</button></div>
+  <p id="load" class="small">Village et annonces fictifs. Photos d'intérieur libres de droits (CC0).</p>
+</div></main>
+
+<div id="hud">
+  <div class="plate" id="street" aria-live="polite">rue Principale</div>
+  <div id="gps" hidden><i id="gpsi" data-d="up"></i><div><b id="gpst"></b><span id="gpsd"></span></div><button id="gpsx" aria-label="Arrêter l'itinéraire">Arrêter</button></div>
+  <nav><button id="bcar"><span id="bcart">Débarquer</span> <kbd id="bcark">Espace</kbd></button><button id="bdrift" aria-pressed="false">Drift <kbd>R</kbd></button><button id="bski"><span id="bskit">Ski</span> <kbd>K</kbd></button><button id="brun">Retour au sommet <kbd>R</kbd></button><button id="blist">Annonces</button><button id="bsheet">Fiche et photos</button><button id="bpan"><span id="bpant">Panier vide</span> <kbd>P</kbd></button><button id="bout">Sortir</button><button id="bdisco" aria-pressed="false" hidden>Disco <kbd>Espace</kbd></button><button id="bsnd" aria-pressed="false">Son</button><button id="bhelp">Aide</button></nav>
+  <div id="ski" hidden><b id="skt">Prêt</b><span id="skg"></span><span id="skb"></span></div>
+  <div id="hock" hidden><b id="hks"></b><span id="hkt"></span></div>
+  <canvas id="map" aria-label="Carte du quartier"></canvas>
+  <button id="money" title="Triche : ajouter de l'argent"><span>Argent</span><em id="gain" hidden></em><b id="purse"></b><kbd>M</kbd></button>
+  <div id="speed"><b id="kmh">0</b> km/h</div>
+  <section id="card" hidden><img id="cimg" alt=""><div><h2 id="cprice"></h2><p class="ad" id="caddr"></p><p id="cspec"></p><div class="row"><button id="centre" class="go">Entrer <kbd>E</kbd></button><button id="csheet">Fiche <kbd>F</kbd></button></div></div></section>
+  <button id="prompt" class="go" hidden><span id="ptxt"></span> <kbd id="pkey">E</kbd></button>
+  <button id="bjump" class="go">Sauter</button>
+  <button id="bpass">Passe <kbd>E</kbd></button><button id="bthrow" class="go"><span id="bthrowt">Boule de neige</span> <kbd id="bthrowk">B</kbd></button>
+  <section id="tune" aria-labelledby="tunet"><h2 id="tunet"></h2><div id="ttabs" role="group" aria-label="Partie de l'auto à changer"></div><div id="topts"></div><div class="row" id="tpay"><button id="tgo" class="go" data-k="go"></button><button id="tundo" hidden>Annuler</button></div></section>
+  <i id="dot"></i><p id="toast" role="status" hidden></p>
+</div>
+<div id="splash"></div>
+<div id="joy" hidden><i id="knob"></i></div>
+
+<dialog id="list" aria-labelledby="count"><header><h2 id="count"></h2><button class="x">Fermer</button></header>
+  <div id="mapbox"><canvas id="bigmap" aria-label="Carte des maisons à vendre"></canvas><div id="mzoom"><button id="mzi" aria-label="Agrandir la carte">+</button><button id="mzo" aria-label="Réduire la carte">−</button></div></div>
+  <div class="places"><span>À voir aussi</span><button id="bvilla">Aller à la rue OLI Paquet</button><button id="brink">Aller à la patinoire</button><button id="biga">Aller au IGA</button><button id="bauto">Aller au concessionnaire</button><button id="bgar">Aller au garage</button><button id="bmont">Aller skier au mont Saint-Flocon</button><button id="buni">Aller à l’Université BOBINE</button></div>
+  <form class="filters" onsubmit="return false">
+    <label>Prix maximum<select id="fmax"><option value="">Tous</option><option value="400000">400 000 $</option><option value="500000">500 000 $</option><option value="600000">600 000 $</option><option value="800000">800 000 $</option><option value="1200000">1 200 000 $</option></select></label>
+    <label>Chambres<select id="fbeds"><option value="">Toutes</option><option value="3">3 et plus</option><option value="4">4 et plus</option></select></label>
+    <label>Type<select id="ftype"><option value="">Tous</option></select></label>
+    <label>Secteur<select id="farea"><option value="">Tous</option></select></label>
+    <label>Tri<select id="fsort"><option value="">Prix croissant</option><option value="desc">Prix décroissant</option></select></label>
+    <label class="chk"><input type="checkbox" id="ffav"> Favoris seulement</label></form>
+  <div id="cards"></div></dialog>
+
+<dialog id="sheet" aria-labelledby="sprice"><header><h2 id="sprice"></h2><button class="x">Fermer</button></header>
+  <img id="simg" alt=""><p class="ad" id="saddr"></p><p id="stext"></p><div class="row" id="sact"></div><dl id="facts"></dl>
+  <section id="photos"><h3>Photos</h3><p class="small">Les images CC0 servent d'illustration. Tes photos les remplacent sur les murs de la pièce choisie et restent dans ce navigateur.</p>
+    <label id="drop">Ajouter des photos<input type="file" id="files" accept="image/*" multiple></label><p id="addmsg" role="status"></p><div id="gal"></div></section>
+  <section class="calc"><h3>Paiement estimé</h3><div class="row"><label>Mise de fonds (%)<input id="down" type="number" min="5" max="95" step="1" inputmode="decimal"></label><label>Taux (%)<input id="rate" type="number" min="0" max="20" step="0.05" inputmode="decimal"></label></div><p class="big" id="pay"></p><p class="small" id="payt"></p></section></dialog>
+
+<dialog id="photo" aria-labelledby="proom"><header><h2 id="proom"></h2><button class="x">Fermer</button></header><img id="pimg" alt=""><footer><button id="pprev">Précédente</button><span id="pcred"></span><button id="pnext">Suivante</button></footer></dialog>
+
+<dialog id="auto" aria-labelledby="autot"><header><h2 id="autot">Autos Saint-Flocon</h2><button class="x">Fermer</button></header>
+  <p class="wallet"><b id="cash"></b> dans ton portefeuille. C'est de l'argent de jeu : 5&nbsp;000&nbsp;$ par nouvelle maison visitée, 1&nbsp;000&nbsp;$ par descente en ski, le double pour un record.</p>
+  <div id="autos"></div>
+</dialog>
+
+<dialog id="cart" aria-labelledby="cartt"><header><h2 id="cartt">Ton panier</h2><button class="x">Fermer</button></header>
+  <ul id="clines"></ul><p class="big" id="ctotal"></p><div class="row pay"><button id="cpay" class="go" hidden></button><p id="cnote" role="status"></p></div>
+  <h3>Dans ton garde-manger</h3><p id="cfood"></p>
+</dialog>
+
+<dialog id="cheat" aria-labelledby="cheatt"><header><h2 id="cheatt">Triche</h2><button class="x">Fermer</button></header>
+  <p class="wallet"><b id="ccash"></b> dans ton portefeuille. C'est de l'argent de jeu, prends-en autant que tu veux.</p>
+  <div class="row" id="cgive"><button class="go" data-n="10000">+10&nbsp;000&nbsp;$</button><button class="go" data-n="100000">+100&nbsp;000&nbsp;$</button><button class="go" data-n="1000000">+1&nbsp;000&nbsp;000&nbsp;$</button></div>
+  <form id="cform" novalidate><label>Autre montant ($)<input id="camt" type="number" min="1" step="1" inputmode="numeric"></label><button>Ajouter</button></form>
+  <p id="cmsg" role="status"></p><button id="creset">Revenir à 35&nbsp;000&nbsp;$</button>
+</dialog>
+
+<dialog id="help" aria-labelledby="hh"><header><h2 id="hh">Commandes</h2><button class="x">Fermer</button></header>
+  <dl class="keys"><div><dt>Conduire ou marcher</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou les flèches</dd></div><div><dt>Regarder autour</dt><dd>Glisser la souris; dans la maison, un clic la capture</dd></div><div><dt>Entrer, sortir, prendre l'escalier</dt><dd><kbd>E</kbd> en regardant la porte ou l'escalier</dd></div><div><dt>Agrandir une photo au mur</dt><dd>Cliquer dessus</dd></div><div><dt>Annonces et carte</dt><dd><kbd>L</kbd></dd></div><div><dt>Fiche de la maison</dt><dd><kbd>F</kbd></dd></div><div><dt>Débarquer ou remonter dans l'auto</dt><dd><kbd>Espace</kbd></dd></div><div><dt>À pied : lancer une boule de neige</dt><dd>Clic ou <kbd>B</kbd></dd></div><div><dt>Embarquer sur une patinoire ou en sortir</dt><dd><kbd>Q</kbd></dd></div><div><dt>Au hockey : tirer</dt><dd>Clic ou <kbd>Espace</kbd>, garder enfoncé pour tirer plus fort</dd></div><div><dt>Au hockey : passer, ou demander la passe</dt><dd><kbd>E</kbd> ou clic droit</dd></div><div><dt>Déneiger les rues</dt><dd>Rouler avec la Charrue : la pelle gratte toute seule</dd></div><div><dt>Entrer au IGA, prendre un aliment, payer</dt><dd><kbd>E</kbd></dd></div><div><dt>Voir ton panier, au IGA</dt><dd><kbd>P</kbd></dd></div><div><dt>Voir les autos, chez le concessionnaire</dt><dd><kbd>C</kbd></dd></div><div><dt>Entrer au garage, en sortir</dt><dd><kbd>E</kbd></dd></div><div><dt>Tourner autour de l'auto, au garage</dt><dd>Glisser la souris ou le doigt, roulette pour zoomer</dd></div><div><dt>Aller skier, ou revenir au village</dt><dd><kbd>K</kbd></dd></div><div><dt>En ski : foncer, tourner, freiner</dt><dd><kbd>W</kbd>, <kbd>A</kbd> et <kbd>D</kbd>, <kbd>S</kbd></dd></div><div><dt>En ski : sauter, puis tourner sur soi</dt><dd><kbd>Espace</kbd>, puis <kbd>A</kbd> ou <kbd>D</kbd></dd></div><div><dt>Télésiège, retour direct au sommet</dt><dd><kbd>E</kbd> en bas des pistes, <kbd>R</kbd></dd></div><div><dt>Frein à main, ou courir à pied</dt><dd><kbd>Maj</kbd></dd></div><div><dt>Disco, au sous-sol</dt><dd><kbd>Espace</kbd></dd></div><div><dt>Mode drift, en auto</dt><dd><kbd>R</kbd> pour l'activer ou l'arrêter</dd></div><div><dt>Revenir sur la rue</dt><dd><kbd>T</kbd></dd></div><div><dt>Triche : ajouter de l'argent</dt><dd><kbd>M</kbd>, ou cliquer sur la barre d'argent</dd></div><div><dt>Tablette et téléphone</dt><dd>Pouce gauche pour avancer, pouce droit pour regarder</dd></div></dl>
+  <details><summary>Crédits des photos</summary><ul id="credits"></ul></details></dialog>
+<script type="module" src="js/main.js"></script>
+</body></html>

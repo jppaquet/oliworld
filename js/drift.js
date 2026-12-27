@@ -1,0 +1,15 @@
+import * as THREE from 'three';
+/* Effets du mode drift: traces de pneus au sol et nuage derrière les roues arrière. La conduite elle-même est dans main.js. */
+export function makeDrift(scene,calm){
+  const NT=900,tp=new Float32Array(NT*18),tc=new Float32Array(NT*18),tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(tp,3)); tg.setAttribute('color',new THREE.BufferAttribute(tc,3));
+  const marks=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); marks.frustumCulled=false; marks.renderOrder=1; scene.add(marks);
+  const NS=calm?0:90,smoke=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,1),new THREE.MeshLambertMaterial({color:0xe4e9fb,emissive:0x4a5168,transparent:true,opacity:.36,depthWrite:false}),Math.max(1,NS)); smoke.frustumCulled=false; smoke.visible=false; scene.add(smoke);
+  const puffs=[],last=[null,null],M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),road=new THREE.Color(0x1f222b),snow=new THREE.Color(0x7f8cba); let ti=0,acc=0,side=0;
+  return { marks,puffs, color(c){ const m=smoke.material; m.color.setHex(c||0xe4e9fb); m.emissive.setHex(c||0x4a5168); if(c)m.emissive.multiplyScalar(.3); m.opacity=c?.38:.36; },
+    // o: position, cap, vitesse et roues arrière de l'auto; force de la glisse de 0 à 1
+    tick(dt,o,force,still){ const c=Math.cos(o.h),s=Math.sin(o.h),v=Math.hypot(o.vx,o.vz)||1,nx=o.vz/v*.12,nz=-o.vx/v*.12,at=([x,z])=>[o.x+x*c+z*s,o.z-x*s+z*c];
+      o.rear.forEach((w,i)=>{ if(force<.12||still){last[i]=null;return;} const [x,z]=at(w),l=last[i]; if(l&&Math.hypot(l.x-x,l.z-z)<.3)return; const n={x,z,a:[x+nx,.125,z+nz],b:[x-nx,.125,z-nz]};
+        if(l&&Math.hypot(l.x-x,l.z-z)<3){ tp.set([...l.a,...l.b,...n.b,...l.a,...n.b,...n.a],ti*18); const k=o.off?snow:road; for(let j=0;j<6;j++)tc.set([k.r,k.g,k.b],ti*18+j*3); ti=(ti+1)%NT; tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true; } last[i]=n; });
+      if(NS){ acc=Math.min(4,acc+(force>.12?dt*force*62:0)); while(acc>=1){ acc--; const [x,z]=at(o.rear[side=1-side]); if(puffs.length>=NS)puffs.shift(); puffs.push({x:x+(Math.random()-.5)*.4,y:.2,z:z+(Math.random()-.5)*.4,vx:o.vx*.22+(Math.random()-.5)*1.6,vy:.7+Math.random()*.9,vz:o.vz*.22+(Math.random()-.5)*1.6,t:0,life:.7+Math.random()*.55,k:.8+Math.random()*.7,r:Math.random()*6}); }
+        let n=0; for(let i=puffs.length;i--;){ const p=puffs[i]; p.t+=dt; if(p.t>=p.life){puffs.splice(i,1);continue;} const q=Math.exp(-dt*1.8); p.vx*=q;p.vz*=q;p.vy*=q; p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt; const u=p.t/p.life,z=p.k*(.3+1.5*Math.sqrt(u))*(1-Math.max(0,u-.6)/.4*.95); smoke.setMatrixAt(n++,M.compose(P.set(p.x,p.y+z*.25,p.z),Q.setFromAxisAngle(UP,p.r+p.t),S.set(z,z*.8,z))); }
+        smoke.count=n; smoke.visible=n>0; if(n)smoke.instanceMatrix.needsUpdate=true; } } }; }
