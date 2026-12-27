@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cl, ss, lp, mix, curve, Soup, LOD, quad, panel, makeWheel, driverGeo } from './coach.js';
+import { more } from './bodies2.js';
 /* Carrosseries des autos du jeu (modèles inventés), tendues entre des lignes directrices comme celle du Blizzard. */
 const T=(x,y,z,rx=0,ry=0,rz=0)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)).setPosition(x,y,z);
 let Q=1; const N=n=>Math.max(2,Math.round(n*Q)); // Q: finesse du maillage (1 au volant, moins pour les autos stationnées)
@@ -20,8 +21,10 @@ export function kit(o){ const n=o.z.length,v=(k,i)=>{const a=o[k];return a===und
   const sides=(m,m2)=>{ for(let i=0;i<3;i++){const c=N(6);(i===0&&m2||m).grid(zs.map(z=>{const under=t=>{const p=at(i,z,t);return p[1]<arch(p[2]);};let t0=0;if(under(1))t0=1;else if(under(0)){let a=0,b=1;for(let k=0;k<18;k++){const q=(a+b)/2;under(q)?a=q:b=q;}t0=b;}return Array.from({length:c+1},(_,j)=>at(i,z,t0+(1-t0)*j/c));}));} m.grid(zs.map(z=>Array.from({length:N(7)+1},(_,j)=>{const t=j/N(7),a=S(3,z,t),b=at(2,z,1),c=S(3,z,0),k=(1-t)**2;return a.map((q,e)=>q+(b[e]-c[e])*k);}))); };
   const top=(a,b,m,k=20)=>m.grid(Array.from({length:N(k)+1},(_,i)=>{const z=lp(a,b,i/N(k));return Array.from({length:N(9)+1},(_,j)=>S(4,z,j/N(9)));}));
   // faces avant et arrière, raccordées par un arrondi
-  const face=end=>{const z=end>0?Z1:Z0,R=(end>0?o.rf:o.rb)||.06,P=[];for(let i=0;i<5;i++)for(let j=i?1:0;j<=6;j++)P.push(raw(i,z,j/6));const D=(x,y)=>{let d=9;for(let i=1;i<P.length;i++){const [ax,ay]=P[i-1],[bx,by]=P[i],ux=bx-ax,uy=by-ay,t=cl(((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy||1),0,1);d=Math.min(d,Math.hypot(x-ax-ux*t,y-ay-uy*t));}return d;};
-    const f=(x,y,off=0)=>{const q=cl(D(Math.abs(x),y)/R,0,1),p=warp(x,y,z);p[2]+=end*(R*Math.sqrt(1-(1-q)**2)+off);return p;}, edge=y=>{let b=0;for(let i=1;i<P.length;i++){const [ax,ay]=P[i-1],[bx,by]=P[i];if((y-ay)*(y-by)<=0&&ay!==by)b=Math.max(b,lp(ax,bx,(y-ay)/(by-ay)));}return b;};
+  const face=end=>{const z=end>0?Z1:Z0,R=(end>0?o.rf:o.rb)||.06,P=[],SG=o.soft?N(16):6;for(let i=0;i<5;i++)for(let j=i?1:0;j<=SG;j++)P.push(raw(i,z,j/SG));const D=(x,y)=>{let d=9;for(let i=1;i<P.length;i++){const [ax,ay]=P[i-1],[bx,by]=P[i],ux=bx-ax,uy=by-ay,t=cl(((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy||1),0,1);d=Math.min(d,Math.hypot(x-ax-ux*t,y-ay-uy*t));}return d;};
+    // museau lisse: marges de côté, du haut et du bas fondues, sans arête au milieu
+    const cross=(v,k,pick)=>{let b=null;for(let i=1;i<P.length;i++){const A=P[i-1],C=P[i];if((v-A[k])*(v-C[k])<=0&&A[k]!==C[k]){const u=lp(A[1-k],C[1-k],(v-A[k])/(C[k]-A[k]));b=b===null?u:pick(b,u);}}return b;}, soft=(x,y)=>{const e=cross(y,1,Math.max),t=cross(x,0,Math.max),m=[(e??0)-x,(t??y)-y,y-(x<=P[0][0]?P[0][1]:cross(x,0,Math.min)??y)];if(Math.min(...m)<=1e-5)return 0;return m.reduce((a,d)=>a+d**-3,0)**(-1/3);};
+    const f=(x,y,off=0)=>{const q=cl((o.soft?soft(Math.abs(x),y):D(Math.abs(x),y))/R,0,1),p=warp(x,y,z);p[2]+=end*(R*Math.sqrt(1-(1-q)**2)+off);return p;}, edge=y=>{let b=0;for(let i=1;i<P.length;i++){const [ax,ay]=P[i-1],[bx,by]=P[i];if((y-ay)*(y-by)<=0&&ay!==by)b=Math.max(b,lp(ax,bx,(y-ay)/(by-ay)));}return b;};
     f.fill=m=>{const k=P.length-1,c=N(12);m.grid(P.map(([x,y],i)=>{const C=[0,lp(P[0][1],P[k][1],i/k)];return Array.from({length:c+1},(_,j)=>{const v=(j/c)**1.8;return f(lp(x,C[0],v),lp(y,C[1],v));});}));}; f.edge=edge; return f;};
   const front=face(1),back=face(-1);
   // passages de roue: lèvre peinte ou élargisseur, puis fond
@@ -187,5 +190,6 @@ const BODY={
     s.chrome.tube([[-1.02,1.1,.70],[-1.02,2.0,.70],[-1.02,2.78,.70],[-1.02,2.90,.62]],.06,false,16,14); s.steel.geo(new THREE.CylinderGeometry(.085,.085,.7,18),false,T(-1.02,1.86,.70)); for(const x of [.62])s.black.tube([[x,2.66,2.0],[x,2.85,1.9],[x,3.02,1.7]],.006,true,8,4); for(const x of [.30])s.chrome.geo(new THREE.CylinderGeometry(.05,.028,.34,14).rotateX(Math.PI/2),true,T(x,2.74,1.5));
     return {wheels,style:'camion',rim:'metal',seat:[.12,.88,1.80]}; } };
 
+Object.assign(BODY,more({T,N,fine:()=>Q>.6,kit,cabin,seats,dash,lampRound,bars,slats,mirror,handle,plate,pipe,ell,tubD}));
 const cache={};
 export function bodyOf(id,q=1){ const key=id+q; if(cache[key])return cache[key]; Q=q; LOD.k=q; const bag={},s=new Proxy(bag,{get:(t,k)=>t[k]??=new Soup()}); const o=BODY[id](s); Q=1; LOD.k=1; const body={}; for(const k in bag)if(bag[k].i.length)body[k]=bag[k].build(); return cache[key]={...o,body,rims:q>=.5?o.wheels.map(w=>makeWheel(w,o.style)):null,spareGeo:q>=.5&&o.spare?makeWheel(o.spare,o.style):null,driver:driverGeo()}; }

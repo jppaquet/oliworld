@@ -5,7 +5,7 @@ import { G } from './build.js';
    - les objets de la rue (poteaux, panneaux, bacs, clôtures, bornes): fixes tant que le choc est trop faible pour les casser, puis corps rigides en 3D;
    - les éclats, l'eau et la neige: de simples points qui tombent.
    Unités réelles: mètres, secondes, kilos, joules. */
-export const MASS={flocon:1800,puce:950,bucheron:2400,aurore:1950,charrue:9200,eclair:1480,blizzard:1450,comete:1350};
+export const MASS={flocon:1800,puce:950,bucheron:2400,aurore:1950,charrue:9200,eclair:1480,blizzard:1450,comete:1350,cigale:820,castor:1650,beluga:1950,orignal:1750,renard:1280,lynx:1020,caribou:3100,tonnerre:1750,harfang:2500,faucon:1420,carcajou:1480,epervier:1050};
 // masse (kg), énergie à dépenser pour casser l'attache (J), couleur des éclats
 const KIND={pole:[420,150e3,0x6f5a45],lampe:[90,24e3,0x4d5566],borne:[110,26e3,0xa8231d],arret:[26,5e3,0x8d9399],nom:[24,5e3,0x8b93a3],annonce:[18,1500,0xffffff],cloture:[34,2400,0x8a7c6c],bac:[16,0,0x2b2f2c]}, GR=9.81, UP=new THREE.Vector3(0,1,0);
 // un objet qui peut casser: position au sol, angle, demi-largeurs, hauteur; pts: points de contact dans son repère, à partir du sol
@@ -60,7 +60,7 @@ export function makePhysics(scene,{snowAt,hit,push,calm,on}){
   const contact=(A,nx,nz,Q,O,e,mu)=>{ const ax=Q.x-A.x,az=Q.z-A.z,bx=O?Q.x-O.x:0,bz=O?Q.z-O.z:0,rel=()=>[A.vx+(A.w||0)*az-(O?O.vx+O.w*bz:0),A.vz-(A.w||0)*ax-(O?O.vz-O.w*bx:0)],arm=(x,z)=>{const p=x*az-z*ax,q=O?x*bz-z*bx:0;return A.im+p*p*A.ii+(O?O.im+q*q*O.ii:0);},give=(x,z,j)=>{A.vx+=x*j*A.im;A.vz+=z*j*A.im;A.w=(A.w||0)+(x*az-z*ax)*j*A.ii;if(O){O.vx-=x*j*O.im;O.vz-=z*j*O.im;O.w-=(x*bz-z*bx)*j*O.ii;}};
     let [vx,vz]=rel(); const vn=vx*nx+vz*nz; if(vn>=0)return 0; const j=-(1+e)*vn/arm(nx,nz); give(nx,nz,j); [vx,vz]=rel(); const tx=-nz,tz=nx,vt=vx*tx+vz*tz; give(tx,tz,lim(-vt/arm(tx,tz),-mu*j,mu*j)); return -vn; };
   // réveille une auto arrêtée: stationnée (box) ou laissée dans la rue (car)
-  const wake=q=>{ if(q.dyn)return q.dyn; const S=q.box||q.car.spec,D={...spinOf(q.box?q.id:q.car.spec.id,S.hw,S.hd),x:q.x,z:q.z,h:q.h,vx:0,vz:0,w:0,hw:S.hw,hd:S.hd,q,tilt:0,tv:0,nod:0,nv:0,t:0}; if(q.box){q.home??={x:q.x,z:q.z,h:q.h,m:q.m.clone()};q.y0??=q.m.elements[13];if(!broken.includes(q))broken.push(q);} q.dyn=D; q.when=0; cars.push(D); return D; };
+  const wake=q=>{ if(q.dyn)return q.dyn; const S=q.box||q.car.spec,D={...spinOf(q.box?q.id:q.car.spec.id,S.hw,S.hd),x:q.x,z:q.z,h:q.h,vx:Math.sin(q.h)*(q.vel||0),vz:Math.cos(q.h)*(q.vel||0),w:0,hw:S.hw,hd:S.hd,q,tilt:0,tv:0,nod:0,nv:0,t:0}; if(q.box&&!q.mobile){q.home??={x:q.x,z:q.z,h:q.h,m:q.m.clone()};q.y0??=q.m.elements[13];if(!broken.includes(q))broken.push(q);} q.dyn=D; q.when=0; cars.push(D); return D; };
   // h: {x,z,on} rendu par hit(); p: centre du cercle de rayon R qui touche. Rend {v: vitesse du choc, dv: vitesse perdue}
   const meet=(A,h,p,R)=>{ const d=Math.hypot(h.x,h.z); if(d<1e-6)return null; const nx=h.x/d,nz=h.z/d,Q={x:p.x-nx*R,z:p.z-nz*R},o=h.on?.prop,ax=Q.x-A.x,az=Q.z-A.z,vx=A.vx+(A.w||0)*az,vz=A.vz-(A.w||0)*ax,vn=-(vx*nx+vz*nz),x0=A.vx,z0=A.vz,cr=nx*az-nz*ax,mass=1/(A.im+cr*cr*A.ii),out=v=>({v,dv:Math.hypot(A.vx-x0,A.vz-z0),dx:A.vx-x0,dz:A.vz-z0,Q,nx,nz,o,on:h.on});
     if(o&&!o.b){ const [m,need]=KIND[o.type]; if(vn>.6&&.5*mass*vn*vn>need){ // assez d'énergie: ça casse

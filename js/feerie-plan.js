@@ -1,0 +1,14 @@
+/* Féerie boréale, le parc d'attractions au bout de l'autoroute: ce que le jeu doit savoir avant que le parc soit construit (feerie.js). Noms et personnages inventés. */
+export const AXE=-900, LIM={x0:-1008,x1:-792,z0:122,z1:442}, HUB={x:AXE,z:232,r:27}, CHATEAU={x:AXE,z:314,ry:Math.PI}, MANOIR={x:-836,z:319,ry:-Math.PI/2}, CROISIERE={x:-967,z:323,ry:Math.PI/2};
+export const FEERIE={id:'feerie',kind:'feerie',name:'Féerie boréale',address:'Féerie boréale',x:AXE,z:112,hello:'Bienvenue à Féerie boréale ! Débarque et passe l’entrée à pied : E pour monter dans un manège ou entrer dans le château'};
+// sapins du parc: [x, z, taille]
+export const SAPINS=[]; for(const s of [-1,1]){ for(const [x,z,h] of [[34,200,8],[52,196,9],[80,204,11],[92,222,10],[40,146,9],[58,140,11],[78,150,12],[96,136,10],[64,172,10],[88,180,12],[42,176,8],[100,300,11],[99,276,12],[98,346,12]])SAPINS.push([AXE+s*x,z+(s>0?3:0),h]); }
+for(const [x,z,h] of [[-976,300,10],[-930,262,7.5],[-868,262,7.5],[-816,300,11],[-806,216,10],[-990,206,11]])SAPINS.push([x,z,h]);
+// le terrain est dégagé, puis replanté: rien d'autre ne bouge dans la ville
+export function clearPark(trees,colliders){ const inside=(x,z)=>x>LIM.x0-8&&x<LIM.x1+8&&z>56&&z<LIM.z1+8, gone=new Set(); for(let i=trees.length-1;i>=0;i--){ const t=trees[i]; if(inside(t.x,t.z)){gone.add(t.x.toFixed(2)+t.z.toFixed(2));trees.splice(i,1);} }
+  for(let i=colliders.length-1;i>=0;i--){ const c=colliders[i]; if(c.r&&c.r<1.2&&gone.has(c.x.toFixed(2)+c.z.toFixed(2)))colliders.splice(i,1); }
+  SAPINS.forEach(([x,z,h],i)=>{ trees.push({x,y:-.05,z,s:h,k:i%3,r:i*1.7%6.28,t:.95,w:1}); colliders.push({x,z,r:.6}); }); }
+const TOUS=[{id:'feerie-chateau',P:{...CHATEAU,id:'feerie-chateau',name:'Château de Givrelune',address:'Château de Givrelune'},name:'Château de Givrelune',from:'du château',enter:'Entrer dans le château',near:(u,w,g)=>g==='foot'&&Math.abs(u)<6&&w>10&&w<24,door:[0,20.5],cz:0,load:()=>import('./chateau.js'),tip:'Avance jusqu’au trône. Appuie sur E pour t’asseoir, ouvrir le coffre ou parler à la reine'},
+  {id:'feerie-manoir',P:{...MANOIR,id:'feerie-manoir',name:'Le Manoir aux Murmures',address:'Le Manoir aux Murmures'},name:'Le Manoir aux Murmures',from:'du manoir',enter:'Entrer dans le manoir hanté',near:(u,w,g)=>g==='foot'&&Math.abs(u)<4&&w>5&&w<15,door:[0,11.5],cz:0,load:()=>import('./manoir.js'),tip:'Fais le tour des pièces. Dans la bibliothèque, il y a un passage secret'},
+  {id:'feerie-croisiere',P:{...CROISIERE,id:'feerie-croisiere',name:'La Croisière des lutins',address:'La Croisière des lutins'},name:'La Croisière des lutins',from:'de la croisière',enter:'Entrer dans la Croisière des lutins',near:(u,w,g)=>g==='foot'&&Math.abs(u)<4&&w>5&&w<15.5,door:[0,12],cz:0,load:()=>import('./croisiere.js'),tip:'Avance jusqu’au quai et appuie sur E pour monter dans le soulier rouge'}];
+export const FAIRVENUES=TOUS;

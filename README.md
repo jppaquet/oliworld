@@ -35,6 +35,11 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
 - `js/glisse.js` : poses du corps en ski et en snowboard, grabs, noms et points des tricks. `js/parc.js` : le parc à neige, ses trois tremplins, ses rails et ses caisses.
 - `js/rando.js` : la même montagne au printemps, en été et en automne. Trois sentiers balisés, cinq points de vue, longues-vues, camping et marcheurs. L'hiver ramène le ski.
 - `js/douanes.js` : aérogares avec douanes : comptoirs, passeport à tampons, fouille des bagages, portique, chien Radar et boutique hors taxes.
+- `js/trafic.js` : autos qui roulent dans les rues, arrêtent aux coins et évitent le joueur. `js/bodies2.js` : douze modèles inventés de plus. Accrocher une auto coûte 15 000 $.
+- `js/bandits.js` : les Masqués, une bande qui vole de l'argent, avec leur auto mauve et une flèche mauve sur la carte. `js/arrestations.js` : la police arrête aussi des personnages (chauffards, piétons, bandits).
+- `js/prison-plan.js`, `js/penitencier.js`, `js/prison.js` : pénitencier de Saint-Flocon : murs, miradors, cour, bloc de quarante cellules, cafétéria, gymnase et tunnel d'évasion.
+- `js/armes.js`, `js/armurerie.js` : Armurerie du Nord et son stand de tir. Cinq armes jouets qui tirent de la neige et de la peinture; les personnes touchées tombent, puis se relèvent.
+- `js/feerie-plan.js`, `js/feerie.js`, `js/maneges.js` : parc d'attractions Féerie boréale (inventé), six manèges, visiteurs et feux d'artifice, construit seulement quand on approche. `js/feerie-chateau.js` et `js/chateau.js` : château de Givrelune, dehors et dedans. `js/feerie-manoir.js`, `js/manoir.js` et `js/fantome.js` : manoir hanté. `js/feerie-croisiere.js`, `js/croisiere.js` et `js/soulier.js` : tour de bateau en soulier chez les lutins, avec un air de musique original.
 - `js/photos.js`, `photos/` : photos CC0 pour les tests, avec la source de chacune. Elles n'illustrent pas de vraies propriétés à vendre.
 - Three.js est épinglé à 0.186.1 dans `index.html` (chargé depuis jsDelivr).
 

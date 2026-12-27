@@ -1,0 +1,38 @@
+import { MAT } from './matter.js';
+import { lathe, rod, tube, ball, trim, glass, fill, lancet, tower, outline, GOLD, IVORY, STONE, TEAL, PLUM, ROSE, WHITE, IRON } from './feerie-outils.js';
+/* Le château de Givrelune, vu de dehors. Repère local: la façade regarde vers +z. lite: la version miniature de la boule de neige géante. */
+const {PI,sin,cos,round}=Math, HH=(i,k)=>{const q=sin(i*k)*43758.5;return q-Math.floor(q);};
+export const PORTE=16.9; // plan de la grande porte
+export function castle(b,gl,lite=false){ const T=(x,z,y0,r,h,o)=>tower(b,x,z,y0,r,h,{lite,n:lite?10:22,...o}), box=(...a)=>b.box(...a);
+  // terrasse et grand escalier
+  const Y=1.2; if(!lite){ b.as(MAT.stone,.5).box(0,Y/2,0,50,Y,37,STONE).box(0,Y+.02,0,49.4,.1,36.4,0xcfc8d6); for(const s of [-1,1])for(let i=0;i<9;i++){const x=s*(8+i*2.05);b.box(x,Y+.45,18.2,.34,.8,.34,WHITE);} for(const s of [-1,1])b.box(s*16.4,Y+.92,18.2,17.4,.16,.5,WHITE); }
+  // donjon
+  const wall=(x,y,z,w,h,d,c=IVORY)=>{ b.as(MAT.stucco,.1).box(x,y+h/2,z,w,h,d,c); if(lite)return; b.as(MAT.stone,.2); if(y<3)b.box(x,y+.8,z,w+.36,1.6,d+.36,STONE); let q=0; for(const [ax,az,L] of [[0,1,w],[1,0,d]])for(const s of [-1,1]){ b.as(MAT.stucco); for(let i=0;i<L*h/16;i++){q++;const u=(HH(q,12.99+x)-.5)*(L-1.8),v=HH(q,78.23+z)*(h-3.4)+2;for(const k of HH(q,5.1)>.4?[0,1]:[0])b.box(x+(ax?s*w/2:u+k*.45),y+v+k*.42,z+(az?s*d/2:u+k*.45),ax?.09:.78,.35,ax?.78:.09,k?0xded7e3:0xd9d1de);} b.as(MAT.stone,.2); } for(const sx of [-1,1])for(const sz of [-1,1])for(let i=0;i<h/1.1;i++)b.box(x+sx*w/2,y+.6+i*1.1,z+sz*d/2,i%2?1.1:.66,.52,i%2?.66:1.1,STONE); }, crenel=(x,y,z,w,d)=>{ b.as(MAT.stone,.5); if(lite)return; b.box(x,y+.1,z,w+.7,.42,d+.7,WHITE); const f=(n,L,g)=>{for(let i=0;i<n;i++)g(-L/2+(i+.5)*L/n);}; f(round(w/1.3),w+.5,u=>{for(const s of [-1,1])b.box(x+u,y+.72,z+s*(d/2+.12),.66,.85,.42,IVORY);}); f(round(d/1.3),d+.5,u=>{for(const s of [-1,1])b.box(x+s*(w/2+.12),y+.72,z+u,.42,.85,.66,IVORY);}); };
+  const hip=(x,y,z,w,d,h,c,t=.34)=>{ b.as(MAT.shake,.34); const R=(k,s)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]][k].map((v,i)=>v*(s?[t,.12][i]:1)); for(let k=0;k<4;k++){const p=R(k,0),q=R((k+1)%4,0),P=R(k,1),Q=R((k+1)%4,1);b.grid(6,6,(u,v)=>{const a=(u+1)/2,e=(v+1)/2,c2=e*(1-.22*sin(e*PI)),l=[p[0]+(q[0]-p[0])*a,p[1]+(q[1]-p[1])*a],m=[P[0]+(Q[0]-P[0])*a,P[1]+(Q[1]-P[1])*a];return [x+l[0]+(m[0]-l[0])*e,y+h*c2,z+l[1]+(m[1]-l[1])*e];},c);} b.as(MAT.metal).box(x,y+h+.1,z,w*t,.3,.3,GOLD); for(const s of [-1,1])lathe(b,x+s*w*t/2,y+h,z,[[.05,0],[.24,.3],[.1,.7],[.05,1.9],[.01,2.3]],GOLD,8); };
+  wall(0,Y,-2,27,20,21); crenel(0,Y+20,-2,27,21); hip(0,Y+20.3,-2,25,19,9.5,PLUM);
+  wall(0,Y,11,17,14.5,9); crenel(0,Y+14.5,11,17,9);
+  // courtines entre les tours d'angle
+  wall(0,Y,-15.5,38,10,2.4,STONE); crenel(0,Y+10,-15.5,38,2.4); for(const s of [-1,1]){ wall(s*19,Y,0,2.4,10,31,STONE); crenel(s*19,Y+10,0,2.4,31); wall(s*13.6,Y,14.2,11,9,2.4,STONE); crenel(s*13.6,Y+9,14.2,11,2.4); }
+  const W=(h,...l)=>l.map(a=>[h,a]); for(const s of [-1,1]){ T(s*19,14.4,Y,3.5,15,{roof:12,rc:s<0?TEAL:PLUM,flag:ROSE,seed:s+3,win:[...W(4.5,0,s*1.3),...W(10,0,s*1.2,-s*.9)]}); T(s*19,-15.4,Y,3.5,18,{roof:13,rc:s<0?PLUM:TEAL,flag:GOLD,seed:s+6,win:[...W(11,s*1.57,PI,s*.7),...W(5,s*1.57,PI)]}); T(s*9,15.4,Y,2.7,18.5,{roof:11.5,rc:TEAL,flag:ROSE,seed:s+9,win:[...W(5.5,0),...W(11,0,s*.9)]}); }
+  // les hautes tours, volontairement dissymétriques
+  T(0,-4,Y+18,5,22,{roof:19,rc:TEAL,flag:GOLD,foot:false,seed:4,n:lite?10:28,win:[...[-.9,-.3,.3,.9,2,3.14,-2].map(a=>[14.5,a,1.1,3.2]),...[-.6,.6].map(a=>[8,a,.9,2.6])]});
+  T(-8.4,1,Y+16,2.5,17,{roof:12.5,rc:PLUM,flag:ROSE,foot:false,mer:false,seed:5,win:[...W(12,0,-1.1,-2),...W(7.5,-.4)]}); T(8.8,-1.5,Y+16,2.9,21.5,{roof:14,rc:PLUM,flag:ROSE,foot:false,seed:7,win:[...W(16,0,1.1,2.1),...W(10.5,.5,1.6)]});
+  T(4.9,2.2,Y+18,1.6,13,{roof:8.5,rc:TEAL,foot:false,mer:false,seed:8,win:W(9,.2,1.2)}); T(-4.6,3,Y+18,1.45,9,{roof:7.5,rc:TEAL,foot:false,mer:false,seed:2,win:W(5.6,-.3)}); T(-12,-9.5,Y+14,2.2,13.5,{roof:10.5,rc:TEAL,flag:GOLD,foot:false,seed:3,win:W(9,-1.57,PI,-.5)}); T(12,-10,Y+14,2,10,{roof:9.5,rc:TEAL,foot:false,mer:false,seed:9,win:W(6.5,1.57,PI,.4)});
+  if(lite)return b;
+  // passerelle entre deux tours
+  b.as(MAT.stone,.4); for(const [y,h] of [[Y+30,.5]])b.box(6.6,y,-2.8,5,h,1.7,STONE).box(6.6,y+.7,-2.05,5,.9,.2,IVORY).box(6.6,y+.7,-3.55,5,.9,.2,IVORY); b.as();
+  // fenêtres du donjon: hautes ogives, deux rangs
+  for(const s of [-1,1])for(let i=0;i<5;i++){ const z=-10+i*4; for(const [y,h] of [[Y+3.6,4],[Y+12,4.4]])lancet(b,s*13.52,y,z,s*PI/2,1.5,h,{lit:.45+.1*(i%3),seed:(i*3+y)%17/17}); } for(let i=0;i<6;i++)for(const y of [Y+3.6,Y+12])lancet(b,-9.5+i*3.8,y,-12.52,PI,1.4,4.2,{lit:.5,seed:(i*5+y)%17/17}); for(const s of [-1,1])lancet(b,s*11.2,Y+12,8.52,0,1.6,4.6,{lit:.7,seed:.4+s*.2}); for(const s of [-1,1])for(const k of [0,1])lancet(b,s*(11.4+k*3.4),Y+3.2,15.42,0,1,3,{lit:.6,seed:.3+k*.3,t:.13});
+  // lucarnes du grand toit
+  for(const s of [-1,1])for(const x of [-7,0,7]){ if(!x)continue; b.sub(x,Y+20.6,-2+s*8.1,s>0?0:PI,M=>{ M.as(MAT.stone,.2).box(0,1.5,-.8,2,3,2.6,IVORY).as(MAT.shake,.4).add(PR,0,3,-.7,2.6,1.7,3.1,TEAL,PI/2).as(); lancet(M,0,.5,.52,0,1,2.1,{lit:.7,seed:.6,t:.12}); }); }
+  // corps d'entrée: porte en ogive, vitrail en rosace, balcon
+  const z1=15.52,p=outline.ogive(5.2,7.6); b.sub(0,Y,z1,0,M=>{ M.as(MAT.wood); fill(M,p,0x5a2f2a,.05); M.as(MAT.stone,.2); trim(M,p,.7,.75,WHITE); trim(M,outline.ogive(6.8,8.75),.35,.42,GOLD); M.as(MAT.metal); for(const s of [-1,1]){ for(const y of [1.1,3.1,5])M.box(s*1.3,y,.12,2.3,.16,.08,IRON); lathe(M,s*.45,2.2,.2,[[.02,-.1],[.2,0],[.02,.1]],GOLD,12); } M.box(0,3.4,.1,.09,6.8,.1,IRON); M.as(); });
+  b.sub(0,Y+11.2,z1,0,M=>{ const R=2.1,c=[0xe05a7a,0x37b6c4,0xf0b848,0x8c5ad0,0x58c48a,0xf08a5a]; M.as(MAT.lamp,0,0); for(let i=0;i<12;i++){ const a0=i/12*PI*2,a1=(i+1)/12*PI*2; M.grid(4,3,(u,v)=>{const a=a0+(a1-a0)*(u+1)/2,r=.62+(R-.62)*(v+1)/2;return [sin(a)*r,cos(a)*r,.06];},dim(c[i%6],.42),true); M.grid(2,1,(u,v)=>{const a=a0+(a1-a0)*(u+1)/2,r=.02+.6*(v+1)/2;return [sin(a)*r,cos(a)*r,.06];},dim(c[(i+3)%6],.42),true); } M.as(MAT.stone,.2); const ring=(r,t,d,c2)=>M.grid(36,1,(u,v)=>{const a=u*PI,q=r+(v>0?t:0);return [sin(a)*q,cos(a)*q,d];},c2,true)&&M.grid(36,1,(u,v)=>{const a=u*PI;return [sin(a)*(r+t),cos(a)*(r+t),v<0?d:0];},c2); ring(R,.45,.36,WHITE); ring(.58,.14,.2,WHITE); for(let i=0;i<12;i++){const a=i/12*PI*2;rod(M,[sin(a)*.6,cos(a)*.6,.1],[sin(a)*R,cos(a)*R,.1],.07,WHITE,6);} M.as(); });
+  b.as(MAT.stone,.4).box(0,Y+8.95,16.4,8.4,.4,1.9,WHITE); for(let i=0;i<13;i++)b.box(-3.9+i*.65,Y+9.6,17.2,.2,.95,.2,WHITE); b.box(0,Y+10.14,17.2,8.4,.18,.42,WHITE); for(const s of [-1,1])for(const x of [3.4])b.box(s*x,Y+8.4,16.2,.5,.9,1.2,STONE);
+  // bannières, torches
+  for(const s of [-1,1]){ for(const f of [false,true])b.as(MAT.cloth).grid(4,8,(u,v)=>{const k=(v+1)/2,w=k>.99?0:1;return [s*6.2+u*.75,Y+13.4-k*(6.4-(1-Math.abs(u))*-.7),15.75+sin(k*4)*.08];},s<0?PLUM:TEAL,f); b.as(MAT.metal).box(s*6.2,Y+13.45,15.8,1.8,.12,.12,GOLD); lathe(b,s*6.2,Y+9.9,15.86,[[.02,-.02],[.42,-.01],[.42,.01],[.02,.02]],GOLD,6); b.as();
+    lathe(b.as(MAT.metal),s*3.9,Y+3,16.3,[[.04,-.5],[.1,-.1],[.26,.25],[.3,.32],[.05,.32]],GOLD,10); ball(gl,s*3.9,Y+3.55,16.3,.2,0xffc46a,.32); b.as(); }
+  // guirlande de lumière au pied des créneaux
+  for(let i=0;i<24;i++)ball(gl,-13+i*1.13,Y+19.75,8.75,.075,0xffe2a8); for(let i=0;i<15;i++)ball(gl,-8.3+i*1.186,Y+14.25,15.75,.075,0xffe2a8); return b; }
+import { G } from './build.js'; const PR=G.prism;
+const dim=(c,k)=>(Math.round((c>>16)*k)<<16)|(Math.round((c>>8&255)*k)<<8)|Math.round((c&255)*k);
