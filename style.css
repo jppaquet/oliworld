@@ -110,3 +110,10 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 #card .row{gap:6px}#card .row button{padding-inline:11px;font-size:15.5px}
 @media(max-width:700px){#card .row button{padding-inline:10px;font-size:14.5px}[data-mode=drive][data-foot] #hud:has(#card:not([hidden])) #bthrow{bottom:252px}[data-mode=drive][data-foot] #hud:has(#card:not([hidden])) #bhop{bottom:318px}}
 dialog header .x{flex:none}
+
+#trick{top:112px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;max-width:min(720px,94%);padding:12px 24px 9px;border-radius:9px;background:var(--deep);color:#fff;text-align:center;pointer-events:none}#trick[hidden],#elan[hidden]{display:none}#trn{font-size:36px;font-weight:900;line-height:1.05;text-wrap:balance}#trp{font-size:18px;font-weight:800;color:#f2c84b}#trp:empty{display:none}
+#trick[data-s=live]{background:none;padding-block:10px 0;text-shadow:0 0 3px var(--deep),0 0 10px var(--deep),0 2px 2px var(--deep)}#trick[data-s=rate]{background:#a3231c}#trick[data-s=rate] #trp{color:#fff}#trick[data-s=parfait]{box-shadow:0 0 0 4px #f2c84b}
+#elan{left:50%;bottom:112px;transform:translateX(-50%);width:210px;height:14px;padding:3px;border-radius:9px;background:var(--deep)}#elan i{display:block;height:100%;width:var(--v,0%);border-radius:6px;background:#f2c84b}
+[data-mode=ski] #bsnd{display:block}#bjump{touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:1000px){#trick{top:176px}}@media(max-width:700px){#trick{top:176px;padding:10px 16px 7px}#trn{font-size:25px}#trp{font-size:15.5px}#elan{bottom:150px;left:0;transform:none;width:150px}}
+@media(max-width:700px){[data-mode=ski] #toast,#trick{top:204px}}@media(min-width:701px) and (max-width:900px){[data-mode=ski] #ski{top:160px}[data-mode=ski] #toast,#trick{top:218px}}

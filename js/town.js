@@ -121,7 +121,7 @@ export const signs={paint(){}};
 export const SITES=[...KIDS,FARM,PETSHOP,...SERVICES];
 /* Aéroport, à l'ouest du village: son chemin et ses deux carrefours s'ajoutent au réseau une fois le village construit, pour ne déranger aucun tirage. */
 const AP=AIRPORTS[0], W0=nodes[key[[-4,2]]], AR=(()=>{ const x=AP.x+288,z=AP.z,len=Math.hypot(x-W0.x,z-W0.z); return {a:key[[-4,2]],b:-1,name:'chemin de l’Aéroport',base:100,quiet:1,len,dx:(x-W0.x)/len,dz:(z-W0.z)/len,x,z}; })();
-export const AIR={id:'aeroport',kind:'aeroport',name:AP.name,address:AP.name,x:AP.x+236,z:AP.z,hello:'Te voilà à l’aéroport. Débarque, contourne l’aérogare et approche-toi d’un avion : E pour le piloter'};
+export const AIR={id:'aeroport',kind:'aeroport',name:AP.name,address:AP.name,x:AP.x+236,z:AP.z,hello:'Te voilà à l’aéroport. Débarque, entre dans l’aérogare avec E et passe les douanes : les avions sont de l’autre côté'};
 for(const P of SITES) for(const l of lots){ const [u,v]=localTo(P,l.x,l.z); if(Math.abs(u)<P.hw+8.5&&v>(P.z0??-31)-6&&v<26){ if(l.listing)console.warn('annonce déplacée',P.name,l.listing.id); else l.gone=true; } }
 const inKids=(x,z,m=0)=>SITES.some(P=>{const [u,v]=localTo(P,x,z);return Math.abs(u)<P.hw+m&&v>(P.z0??-31)-m&&v<24;});
 export const SPAS={...project(nodes[key[[1,-2]]].x,nodes[key[[1,-2]]].z+0,edges.find(e=>e.name===VILLAS)),address:'Rue OLI Paquet',street:VILLAS,id:'villas',hello:'Bienvenue sur la rue OLI Paquet : que des villas, toutes avec un spa. Débarque et va au bord d’un spa pour y entrer'}; SPAS.stop=project(SPAS.x,SPAS.z,SPAS.e);

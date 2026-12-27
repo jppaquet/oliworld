@@ -357,7 +357,7 @@ Avec `arc(d) = sin(π × borne(d/330, 0, 1))^0,8` :
 - Départ du skieur à d = 8. Le chrono part à d = 26 (trois arches, une par piste) et s'arrête à d = 303 (arche « Arrivée »). Filet à d = 344.
 - La piste comptée est celle où on a passé le plus de temps entre d = 70 et 280, dans son couloir élargi de 4 m.
 - **Slalom sur La Bobine :** 12 portes à d = 64 + 19 n (n de 0 à 11), décalées de 3 m en alternance de part et d'autre du centre, à −3 pour n pair. Poteaux à ±3,2 m du centre de la porte; elle compte si on passe à moins de 3,3 m. **2 s de pénalité par porte manquée**, appliquées au résultat.
-- **Tremplins** de 8 m de long, 6 m de large et 1,5 m de haut : La Promenade à d = 205, Le Casse-cou à d = 184 et 238.
+- **Tremplins** de 8,5 à 9 m de long, 6 m de large et 1,8 à 2,2 m de haut : La Promenade à d = 205, Le Casse-cou à d = 184 et 238. Le parc à neige a les siens (section 36).
 - Record par piste, gardé dans le navigateur. La première descente compte comme un record.
 
 ### Physique
@@ -368,7 +368,7 @@ Sous-pas de 8,5 ms au plus, gravité 9,81 m/s² le long de la pente.
 - Vitesse latérale amortie à 5,5 par seconde (2,4 en freinant); 80 % de l'énergie perdue revient vers l'avant, pour un effet de carre. La composante latérale de la gravité compte pour 35 %.
 - Résistance, en m/s² : 0,0125 v² (0,0068 en position de recherche de vitesse) + 0,34 + 0,06 × |virage| × v; + 6,5 en freinant; + 0,9 + 0,05 v hors piste; + 5 après l'arrivée.
 - Avancer (W) pousse de 3,4 m/s² sous 4,2 m/s, puis met en position de recherche de vitesse.
-- Saut (Espace ou T) : +4,8 m/s vers le haut. Le skieur décolle aussi seul sur une bosse. À la réception, il garde la vitesse de la pente, sinon il rebondit sans fin.
+- Saut : Espace gardé enfoncé ramasse le corps (0,6 s pour un élan complet, avec une barre jaune), Espace lâché fait sauter, de +2,3 à +4,9 m/s vers le haut, 15 % de plus au bout d'un tremplin. T fait un petit saut. Le skieur décolle aussi seul sur une bosse. À la réception, il garde la vitesse de la pente, sinon il rebondit sans fin.
 - Chute si l'impact dépasse 16 m/s par rapport à la pente, si on atterrit de travers (entre 1 et 2,15 rad) à plus de 6 m/s, ou si on frappe un sapin à plus de 4,5 m/s. On se relève après 1,5 s, dans le sens de la piste, et le chrono continue.
 - Repère d'équilibrage : une descente dure environ 17 à 35 s, avec des pointes de 45 à 75 km/h.
 
@@ -469,7 +469,7 @@ Acheter ou choisir une auto la place à (5 ; 17), face à la rue, avec le joueur
 | Jour ou nuit | N | bouton |
 | Annonces; fiche; aide | L; F; H | boutons |
 
-- En ski : W fonce, A et D tournent, S freine. Sur tactile : pouce vers le haut, de côté, vers le bas, et un bouton « Sauter ».
+- En ski ou en snowboard : W fonce, A et D tournent, S freine, X change d'équipement. Dans les airs, A et D font les vrilles, W et S les saltos, Espace gardé fait un grab. Sur tactile : pouce vers le haut, de côté, vers le bas, et un bouton « Sauter » à garder enfoncé.
 - Toute action contextuelle a un bouton à l'écran qui indique sa touche. Sur écran tactile, cache les touches et ne laisse aucune action accessible seulement au clavier, sauf le frein à main, la course et le replacement sur la rue.
 - Ignore les touches répétées automatiquement, les raccourcis avec Ctrl, Alt ou Cmd, et tout ce qui est tapé dans un champ ou pendant qu'une fenêtre est ouverte.
 
@@ -971,11 +971,16 @@ La vue par les fenêtres est prise dans la vraie ville, à la hauteur de la piè
 
 ## 36. Police de la route, cinéma, achat de maisons, saisons et autoroute
 
-- **Police de la route.** Une vingtaine de policiers avec un radar et leur auto au bord des rues des deux villes, avec des panneaux « Maximum 170 ». À plus de 170 km/h à moins de 20 m de l'un d'eux, il allume ses gyrophares et suit exactement le trajet du joueur. Il l'arrête s'il reste collé assez longtemps et l'amène en cellule : 20 secondes d'attente ou une caution. On le sème avec 300 m d'avance ou en se cachant dans un bâtiment. Limite dans la constante `LIMITE`.
+- **Police de la route.** Une vingtaine de policiers avec un radar et leur auto au bord des rues des deux villes, avec des panneaux « Maximum 100 ». À plus de 100 km/h à moins de 20 m de l'un d'eux, il allume ses gyrophares et suit exactement le trajet du joueur. Il l'arrête s'il reste collé assez longtemps et l'amène en cellule : 20 secondes d'attente ou une caution. On le sème avec 300 m d'avance ou en se cachant dans un bâtiment. Limite dans la constante `LIMITE`.
 - **Cinéma.** Une salle avec écran, sièges et maïs soufflé, qui joue un dessin animé original et les vidéos que la personne choisit sur son appareil. Aucun contenu protégé dans le projet.
 - **Acheter une maison.** Bouton vert « Acheter » (touche O) sur la carte de l'annonce et dans la fiche. L'argent sort de la poche, la pancarte devient « Ta maison », un bouton « Aller à ma maison » apparaît et on peut la revendre au même prix. L'achat survit au rechargement.
-- **Saisons.** Touche V ou bouton : hiver, printemps, été, automne, avec un fondu, et le choix est gardé. Sans neige : gazon, trottoirs, lac et rivière en eau qui repoussent le joueur, arbres en feuilles de la couleur de la saison, herbes et fleurs, vêtements légers, ballons d'eau au lieu des boules de neige, dek hockey, ski sur gazon. Le village reste exactement le même.
+- **Saisons.** Touche V ou bouton : hiver, printemps, été, automne, avec un fondu, et le choix est gardé. Sans neige : gazon, trottoirs, lac et rivière en eau qui repoussent le joueur, arbres en feuilles de la couleur de la saison, herbes et fleurs, vêtements légers, ballons d'eau au lieu des boules de neige, dek hockey, montagne de ski changée en station de randonnée. Le village reste exactement le même.
 - **Autoroute des Aurores.** Cinq kilomètres au fond de la vallée, du chemin de l'Aéroport à la rue de la Marée de Port-Aurore. Deux fois trois voies de 3,9 m, muret central, glissières, lampadaires doubles tous les 60 m, portiques verts avec les distances, panneaux « Maximum 600 », forêt des deux côtés. Le relief est aplani autour du tracé. Port-Aurore se construit derrière un court fondu à l'entrée. L'itinéraire peut aller d'une ville à l'autre, bouton « Prendre l'autoroute » dans les annonces.
+
+- **Snowboard et tricks.** Touche X ou bouton : skis ou planche, choix gardé. En planche, la personne est de côté, la planche suit ses deux pieds et penche sur la carre dans les virages; en ski, chaque jambe plie selon la pente et le virage. Dans les airs : vrilles par demi-tours (180, 360, 540…), frontflips et backflips simples ou multiples, grabs selon la direction tenue (ski : Safety, Mute, Japan, Nose, Tail; planche : Indy, Method, Melon, Nose, Tail). W et S ne comptent que si on les relâche puis les rappuie après le décollage. Quand on lâche tout, le corps finit son tour et se replace. On tombe si on atterrit de travers ou la tête en bas : roulade, puis on se relève. On peut atterrir et repartir à reculons (Switch, 25 % de plus). Le nom du trick s'affiche pendant le saut, puis les points, la qualité (parfait, normal, de justesse) et le combo, jusqu'à x3. 1 point = 1 $. Record du meilleur trick et de la meilleure descente.
+- **Parc à neige.** Quatrième descente, entre La Promenade et La Bobine, avec un porche : tremplins Petit (1,5 m), Moyen (2,6 m) et Géant (3,9 m) à lignes bleues, deux caisses, un rail droit et un rail arc-en-ciel, chacun avec une petite rampe. On s'y accroche tout seul en passant par la rampe ou en sautant dessus; A et D mettent de travers (Boardslide, Rail slide, 50-50), Espace fait sauter en bas.
+- **Station de randonnée.** Au printemps, en été et en automne, le mont Saint-Flocon perd ses portes de slalom, ses tremplins et ses skieurs. À la place : trois sentiers de terre balisés en vert, bleu et noir (des Fougères, du Renard, des Crêtes), une arche et un panneau au départ, des marches de bois, cinq points de vue à découvrir (500 $ chacun, 5 000 $ pour le dernier), trois belvédères avec longue-vue qui grossit vraiment la ville, un gros rocher, une halte aux framboises, un camping, des bancs, des cairns et des marcheurs. W marche, Maj court, Espace saute, E agit. Un chrono mesure la montée, avec un record par sentier et une prime. Le télésiège fonctionne aussi. En hiver, tout redevient la station de ski, sans recharger la page.
+- **Douanes.** Dans les deux aérogares, au départ comme à l'arrivée : comptoir avec un agent qui tamponne un passeport gardé en mémoire, bagages aux rayons X, portique, portes verte (rien à déclarer) et rouge, chien renifleur. Les barrières bloquent vraiment le passage jusqu'au contrôle. Amende de 50 $ si on passe par la porte verte avec de la nourriture ou plus de 10 000 $. Boutique hors taxes et café après le contrôle.
 
 ## 37. Mise en ligne
 
