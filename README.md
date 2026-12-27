@@ -5,12 +5,15 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
     python3 -m http.server 8143 --bind 127.0.0.1   # puis http://localhost:8143
 
 - `js/data.js` : les 68 annonces (fictives). Même format pour de vraies annonces; les 58 dernières sont écrites en format court.
-- `js/town.js` : rues, terrains, maisons, itinéraire. `js/interior.js` : plan et meubles générés selon l'annonce, avec un sous-sol et son poteau central dans chaque maison.
+- `js/town.js` : rues, terrains, maisons, itinéraire. `js/interior.js` : plan et meubles générés selon l'annonce, avec un sous-sol. Une seule maison, le 484 rue OLI Paquet, a le poteau et la boule disco; les autres ont une table de billard.
 - `js/matter.js` : matières réalistes (une seule matière pour tout le village, chaque surface dit de quoi elle est faite), ciel photographié, brume, lumière du ciel, pièces simulées derrière les fenêtres, sources des textures. `textures/` : ciel, couleurs et reliefs, tirés d'images CC0 d'ambientCG et de Poly Haven, créditées dans l'aide du jeu.
 - `js/build.js` : assemblage des formes en peu de maillages. `js/house.js` : maisons, commerces, haies, clôtures, cabanons, abris d'auto. `js/nature.js` : sapins, érables, bouleaux et montagnes. `js/street.js` : poteaux et fils, arrêts, bornes-fontaines, numéros civiques.
 - `js/snow.js` : neige au sol. Carte des hauteurs du village, relief autour du joueur, traces de roues et pelle de la Charrue. La neige revient au rechargement.
 - `js/disco.js` : boule disco, LED et musique originale synthétisée (aucun fichier audio).
 - `js/hockey.js` : règles et joueurs du match, sans affichage (peut se simuler avec Node). `js/rink.js` : patinoire du chemin des Épinettes, patinoire du parc et mise en scène du match (équipes inventées).
+- `js/physics.js` : masses, chocs, frottement et rebonds. Poteaux, arrêts, clôtures, bacs, bornes-fontaines et autos stationnées réagissent aux collisions; les carrosseries se bossellent.
+- `js/betes.js` : modèles des animaux. `js/ferme.js` : Ferme des Flocons, rang du Verger, et façade de l'animalerie. `js/animalerie.js` : intérieur de l'animalerie Pattes et plumes, rue Principale. `js/compagnon.js` : animaux adoptés, qui suivent à pied, en auto et dans les maisons.
+- `js/lieu.js` : base commune des lieux où on entre à pied. `js/gens.js` : nouveaux personnages, en cours (pour l'instant la commis de l'animalerie).
 - `js/walkers.js` : passants et boules de neige.
 - `js/climb.js` : saut, escalade et surfaces où l'on peut se tenir. `js/kids.js` : écoles, garderies, parcs et modules de jeu.
 - `js/campus.js` : Université BOBINE, rue des Érables (établissement inventé).

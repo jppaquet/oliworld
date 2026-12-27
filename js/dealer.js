@@ -4,7 +4,7 @@ import { MODELS, makeCar } from './cars.js';
 /* Autos Saint-Flocon (commerce inventé): coordonnées locales, x le long de la rue, +z vers la rue, chaussée à z=26. */
 const SNOW=0xf5f7ff, IRON=0x3a3f4b, WHITE=0xf4f2ec, BLUE=0x0b4ea2, RED=0xd92f27;
 export const DEALER={ has:(x,z)=>Math.abs(x)<32&&z>-11&&z<24, near:(x,z)=>Math.abs(x)<30&&z>-1&&z<30.5, exit:[5,17] };
-const SHOW=[['puce',-24,12.6,.3],['aurore',-16.6,12.6,.3],['bucheron',-8.6,12.4,.3],['charrue',21.5,12.2,-.3],['eclair',-15.2,2,.3],['blizzard',-7,0,0]];
+const SHOW=[['puce',-24,12.6,.3],['aurore',-16.6,12.6,.3],['bucheron',-8.6,12.4,.3],['charrue',21.5,12.2,-.3],['eclair',-15.2,2,.3],['blizzard',-7,0,0],['comete',1.9,1.7,-.3]];
 export function buildDealer(scene,pos,{vc,siding,sign,spruce,obb,round}){
   const g=new THREE.Group(); g.position.set(pos.x,0,pos.z); g.rotation.y=pos.ry; scene.add(g);
   const m=new Builder(),side=new Builder(),glow=new Builder(),flat=new Builder(),glass=new Builder(),c=Math.cos(pos.ry),s=Math.sin(pos.ry);

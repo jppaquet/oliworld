@@ -74,7 +74,7 @@ const MORE=[
  ['villa',1.7,-1.9,1240000,4,2,3510,18200,2016,'albatre',"Quatre chambres, un bureau et un spa où toute la famille rentre. La terrasse prend le soleil couchant."],
  ['villa',2.3,-2.1,1375000,4,2,3780,20400,2019,'terre',"Murs terre cuite et colonnes blanches. Spa, terrasse et forêt derrière la maison."],
  ['villa',2.7,-1.9,1130000,3,2,3150,16900,2014,'pierre',"La plus abordable de la rue : trois chambres, un bureau et son spa sur la terrasse."],
- ['villa',3.3,-2.1,1595000,4,2,4120,24800,2023,'ebene',"Presque neuve, la plus grande de la rue. Quatre chambres, garage double et spa illuminé le soir."],
+ ['villa',3.3,-2.1,1595000,4,2,4120,24800,2023,'ebene',"Presque neuve, la plus grande de la rue. Quatre chambres, un spa, et la seule boule disco du village au sous-sol.",true],
  ['villa',3.75,-1.9,1690000,4,2,4050,26300,2022,'albatre',"Au bout de la rue OLI Paquet, tout près de la rivière. Quatre chambres, balcon, terrasse et spa."],
  // Les Vergers
  ['bungalow',.5,4,344000,3,1,1070,7900,1969,'rouge',"Bungalow rouge sur la rue des Cardinaux. Trois chambres et une cour assez grande pour un potager."],
@@ -88,6 +88,6 @@ const MORE=[
  ['chalet',-2.5,5,486000,3,1,1540,17300,1986,'rondins',"Bois rond, cheminée de pierre et pignon vitré, au bout du rang. Trois chambres."],
  ['moderne',4,4.5,776000,3,2,2430,11800,2016,'nuit',"Noire et bois, sur le boulevard de la Rivière. Trois chambres et de grandes vitrines côté rue."] ];
 const KIND={bungalow:'Bungalow',cottage:'Maison à étages',canadienne:'Maison canadienne',plex:'Duplex',chalet:'Chalet',moderne:'Maison contemporaine',villa:'Villa avec spa'};
-MORE.forEach(([style,i,j,price,beds,baths,area,lot,year,pal,text],k)=>{ const [wall,roof,trim,accent,wood]=PAL[pal]; LISTINGS.push({id:`SF-${1051+k}`,style,type:KIND[style],near:[i,j],price,beds,baths,area,lot,year,taxes:Math.round(price*.00072)*10,wall,roof,trim,accent,wood,text}); });
+MORE.forEach(([style,i,j,price,beds,baths,area,lot,year,pal,text,disco],k)=>{ const [wall,roof,trim,accent,wood]=PAL[pal]; LISTINGS.push({id:`SF-${1051+k}`,style,type:KIND[style],near:[i,j],price,beds,baths,area,lot,year,taxes:Math.round(price*.00072)*10,wall,roof,trim,accent,wood,text,disco}); }); // disco: le sous-sol avec poteau, piste et boule disco
 export const OLD=10; // les dix premières gardent leur adresse d'origine
 export const money = n => n.toLocaleString('fr-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0});

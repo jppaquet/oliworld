@@ -21,10 +21,12 @@ export const G = {
 const KNOWN={0x9a98a0:[8,0x9d9a95],0xb9b3a8:[8,0xaba69c],0x8f95a4:[8,0x8f8d8a],0xa39a96:[8,0xa39e97],0x858b99:[9,0x68696d],0x747a88:[9,0x5d5e62],0x7f8593:[9,0x68696d]};
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), N = new THREE.Matrix3(), V = new THREE.Vector3(), C = new THREE.Color();
 export class Builder {
-  constructor(){ this.p=[]; this.n=[]; this.c=[]; this.m=[]; this.u=[]; this.mat=0; this.sn=0; this.ex=0; this.base=new THREE.Matrix4(); }
+  constructor(){ this.p=[]; this.n=[]; this.c=[]; this.m=[]; this.u=[]; this.mat=0; this.sn=0; this.ex=0; this.base=new THREE.Matrix4(); this.tags=[]; this.tg=null; }
   // matière (voir matter.js), neige retenue (0 à 1) et réglage propre à la matière (0 à 255) des prochaines pièces
   as(mat=0,sn=0,ex=0){ this.mat=mat; this.sn=sn; this.ex=ex; return this; }
-  cut(n){ this.p.length=this.n.length=this.c.length=n*3; this.m.length=n*4; this.u.length=n*2; }
+  cut(n){ if(this.tags.length)this.tags=this.tags.filter(t=>t.from<n); this.p.length=this.n.length=this.c.length=n*3; this.m.length=n*4; this.u.length=n*2; }
+  // les pièces ajoutées entre tag(o) et tag() pourront se détacher du décor (voir physics.js)
+  tag(o){ if(this.tg)this.tg.to=this.p.length/3; this.tg=null; if(o)this.tags.push(this.tg={o,from:this.p.length/3,to:0}); return this; }
   at(x=0,y=0,z=0,ry=0){ this.base.makeRotationY(ry).setPosition(x,y,z); return this; }
   add(g,x,y,z,sx,sy,sz,color,ry=0,rx=0,rz=0){
     M.compose(P.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),S.set(sx,sy,sz)).premultiply(this.base);
@@ -69,10 +71,10 @@ export class Builder {
 }
 const marks=(g,m,u)=>{ g.setAttribute('aMat',new THREE.BufferAttribute(new Uint8Array(m),4)); const q=new Int16Array(u.length); for(let i=0;i<u.length;i++)q[i]=Math.max(-32767,Math.min(32767,Math.round(u[i]*256))); g.setAttribute('aUv',new THREE.BufferAttribute(q,2)); };
 // Coupe un assemblage en tuiles carrées: seules celles que la caméra voit sont dessinées. Attributs compacts (32 octets par sommet).
-export function tiles(scene,b,mat,{size=130,cast=true,receive=true}={}){ const {p,n,c,m:mm,u}=b,T=p.length/9,map=new Map(),out=[];
+export function tiles(scene,b,mat,{size=130,cast=true,receive=true}={}){ const {p,n,c,m:mm,u}=b,T=p.length/9,map=new Map(),out=[],own=b.tags.length?new Int32Array(T).fill(-1):null; b.tags.forEach((t,k)=>own.fill(k,t.from/3,t.to/3));
   for(let t=0;t<T;t++){ const i=t*9,k=Math.floor((p[i]+p[i+3]+p[i+6])/3/size)*4096+Math.floor((p[i+2]+p[i+5]+p[i+8])/3/size); let l=map.get(k); if(!l)map.set(k,l=[]); l.push(t); }
-  for(const l of map.values()){ const N=l.length*3,P=new Float32Array(N*3),O=new Int8Array(N*4),K=new Uint16Array(N*4),A=new Uint8Array(N*4),U=new Int16Array(N*2); let v=0; for(const t of l)for(let j=0;j<3;j++,v++){ const i=t*9+j*3; for(let a=0;a<3;a++){P[v*3+a]=p[i+a];O[v*4+a]=Math.round(n[i+a]*127);K[v*4+a]=Math.round(Math.min(1,c[i+a])*65535);} K[v*4+3]=65535; const q=t*3+j; for(let a=0;a<4;a++)A[v*4+a]=mm[q*4+a]; for(let a=0;a<2;a++)U[v*2+a]=Math.max(-32767,Math.min(32767,Math.round(u[q*2+a]*256))); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(O,4,true)); g.setAttribute('color',new THREE.BufferAttribute(K,4,true)); g.setAttribute('aMat',new THREE.BufferAttribute(A,4)); g.setAttribute('aUv',new THREE.BufferAttribute(U,2)); g.computeBoundingSphere(); const m=new THREE.Mesh(g,mat); m.castShadow=cast; m.receiveShadow=receive; m.matrixAutoUpdate=false; scene.add(m); out.push(m); }
+  for(const l of map.values()){ const N=l.length*3,P=new Float32Array(N*3),O=new Int8Array(N*4),K=new Uint16Array(N*4),A=new Uint8Array(N*4),U=new Int16Array(N*2),runs=[]; let v=0,cur=-1; for(const t of l){ if(own&&own[t]!==cur){cur=own[t];if(cur>=0){runs.push([null,v,0]);b.tags[cur].o.parts.push(runs[runs.length-1]);}} if(cur>=0)runs[runs.length-1][2]+=3; for(let j=0;j<3;j++,v++){ const i=t*9+j*3; for(let a=0;a<3;a++){P[v*3+a]=p[i+a];O[v*4+a]=Math.round(n[i+a]*127);K[v*4+a]=Math.round(Math.min(1,c[i+a])*65535);} K[v*4+3]=65535; const q=t*3+j; for(let a=0;a<4;a++)A[v*4+a]=mm[q*4+a]; for(let a=0;a<2;a++)U[v*2+a]=Math.max(-32767,Math.min(32767,Math.round(u[q*2+a]*256))); } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(O,4,true)); g.setAttribute('color',new THREE.BufferAttribute(K,4,true)); g.setAttribute('aMat',new THREE.BufferAttribute(A,4)); g.setAttribute('aUv',new THREE.BufferAttribute(U,2)); g.computeBoundingSphere(); const m=new THREE.Mesh(g,mat); m.castShadow=cast; m.receiveShadow=receive; m.matrixAutoUpdate=false; scene.add(m); out.push(m); for(const r of runs)r[0]=m; }
   b.cut(0); return out; }
 export function rng(seed){ return () => { seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 export function canvasTex(w,h,draw){

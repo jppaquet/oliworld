@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { thing, hold } from './physics.js';
 import { MAT } from './matter.js';
 import { calmDown } from './house.js';
 import { Builder, G, rng } from './build.js';
@@ -55,7 +56,7 @@ export function buildKids(scene,b,flat,sites,{win,door,roofX,spruce,maple,parked
   const tuyau=(x,z,ry,col=ORA)=>sub(x,z,ry,()=>{ for(let i=-1;i<=1;i++){m.add(TUB,i*1.05,.8,0,1.6,.96,1.6,i?col:YEL,0,0,Math.PI/2);} for(const k of [-1,1])m.add(TUB,k*1.55,.8,0,1.3,.06,1.3,0x23262f,0,0,Math.PI/2); block(0,0,1.6,.75); });
   const fort=(x,z,ry)=>sub(x,z,ry,()=>{ for(let j=0;j<3;j++)for(let i=0;i<9-j%2;i++){const a=-1.25+(i+j%2*.5)*.312,q=2.7;if(j===2&&i%2)continue;m.box(Math.sin(a)*q,.24+j*.44,Math.cos(a)*q,.84,.43,.5,j%2?0xe9eefb:SNOW,a);} for(let i=0;i<7;i++)m.add(G.ball,-.5+(i%3)*.26,.14+(i>5?.2:0),(i/3|0)*.24,.26,.26,.26,WHITE); for(const a of [-1,-.5,0,.5,1])post(Math.sin(a)*2.7,Math.cos(a)*2.7,.35); });
   const banc=(x,z,ry)=>sub(x,z,ry,()=>{ m.box(0,.46,0,1.9,.08,.5,WOOD).box(0,.86,-.24,1.9,.4,.07,WOOD).box(0,.52,.03,1.7,.05,.36,SNOW); for(const k of [-.75,.75])m.box(k,.22,0,.09,.44,.46,IRON); block(0,0,.95,.3); });
-  const lampe=(x,z)=>{ m.add(G.cyl,x,1.8,z,.14,3.6,.14,IRON).box(x,.12,z,.4,.24,.4,IRON); b.glow.add(G.ball,x,3.75,z,.5,.5,.5,0xffe2ae); post(x,z,.2); };
+  const lampe=(x,z)=>{ const p=W(x,0,z),o=hold(round(p[0],p[2],.2),thing('lampe',p[0],p[2],ang,.2,4,.2)); m.tag(o); b.glow.tag(o); m.add(G.cyl,x,1.8,z,.14,3.6,.14,IRON).box(x,.12,z,.4,.24,.4,IRON); b.glow.add(G.ball,x,3.75,z,.5,.5,.5,0xffe2ae); m.tag(); b.glow.tag(); };
   const bonhomme=(x,z,ry)=>sub(x,z,ry,()=>{ m.add(G.ball,0,.5,0,1.2,1.1,1.2,SNOW).add(G.ball,0,1.3,0,.86,.8,.86,SNOW).add(G.ball,0,1.88,0,.56,.54,.56,SNOW).add(G.cone,0,1.88,.4,.09,.38,.09,ORA,0,Math.PI/2).box(0,1.6,0,.6,.12,.6,RED); for(const k of [-.1,.1])m.box(k,1.98,.25,.06,.06,.05,0x23262f); m.add(G.ball,0,2.12,0,.6,.36,.6,BLUE).add(G.ball,0,2.36,0,.2,.2,.2,WHITE); post(0,0,.5); });
   const panier=(x,z,ry)=>sub(x,z,ry,()=>{ m.box(0,1.55,-.5,.16,3.1,.16,IRON).box(0,3.05,-.3,.12,.12,.5,IRON).box(0,3.2,-.02,1.7,1.1,.07,WHITE).box(0,3.05,.02,.6,.45,.03,RED); for(let i=0;i<8;i++){const a=i/8*6.283,c=(i+1)/8*6.283;tube([Math.sin(a)*.24,2.85,.3+Math.cos(a)*.24],[Math.sin(c)*.24,2.85,.3+Math.cos(c)*.24],.035,ORA);} post(0,-.5,.2); });
   const marelle=(x,z)=>{ const c=[RED,YEL,BLUE,WHITE]; [[0],[0],[-.35,.35],[0],[-.35,.35],[0],[0]].forEach((r,i)=>r.forEach((u,k)=>flat.box(x+u,.068,z+i*.68,.62,.012,.6,c[(i+k)%4]))); };

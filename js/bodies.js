@@ -142,6 +142,29 @@ const BODY={
     K.door(s.matte,.56,-.58,.50,-.66); K.seam(s.matte,K.run([3,.62,.98],[3,1.98,.96],16)); { const p=K.on(2,-.46,.64,.002); s.chrome.blob(p,[.016,.026,.17],.4); } mirror(s,.90,.935,.42,'paint',[.18,.10,.12],.10); s.black.grid(Array.from({length:N(22)+1},(_,k)=>{const z=lp(-.92,.94,k/N(22)),p=K.S(0,z,0);return [[p[0]+.01,.20,p[2]],[p[0]+.026,.16,p[2]],[p[0]+.012,.13,p[2]],[p[0]-.12,.125,p[2]]];}));
     s.matte.box(0,.19,0,1.3,.08,4.0,false); return {wheels,style:'gt',rim:'metal',seat:[-.02,-.19,-.16]}; },
 
+  // Comète: moteur central, longue queue, prises d'air derrière les portes, dorsale de requin
+  comete(s){ const wheels=[{z:1.50,y:.35,r:.35,R:.40,w:.28,x:.87,side:.07},{z:-1.36,y:.38,r:.38,R:.43,w:.36,x:.86,side:.075}];
+    const K=kit({nz:72,wheels,z:[-2.50,-2.10,-1.36,-.60,.10,.80,1.50,2.05,2.40],w0:[.70,.86,.95,.90,.89,.90,.94,.90,.78],y0:[.34,.24,.16,.13,.12,.12,.13,.13,.14],w1:[.82,.95,1.01,.93,.90,.92,.985,.94,.80],y1:[.46,.40,.35,.27,.25,.26,.31,.25,.22],w2:[.86,.985,1.04,.93,.88,.91,1.005,.945,.80],y2:[.64,.64,.62,.52,.47,.48,.56,.42,.32],w3:[.80,.92,.975,.93,.88,.885,.945,.86,.70],y3:[.80,.835,.85,.76,.685,.68,.745,.585,.42],w4:[.62,.70,.74,.74,.72,.68,.62,.54,.46],y4:[.84,.87,.885,.81,.735,.715,.72,.58,.435],y5:[.855,.885,.90,.83,.76,.735,.70,.585,.45],rf:.13,rb:.10,nose:[.16,.42],tail:[.02,.16],rake:.06,yr:.4}),F=K.front,B=K.back;
+    K.sides(s.paint); K.top(.92,2.40,s.paint,30); K.top(-2.50,-.78,s.paint,26); F.fill(s.paint); B.fill(s.paint); K.arches(s.paint,s.matte);
+    const C=cabin(s,{a:[1.06,.72,.66],b:[.20,1.07,.46],c:[-.40,1.07,.43],d:[-1.95,.885,.34],crown:.05,bow:.22,rbow:.05,side:.035,tube:.024,solidBack:true,belt:'black',roof:'black'}); C.pillar(-.42,.10,'black',-.30); C.post(.52,1,'paint',.006,.80,1);
+    tubD(s,.66,.20,.72,-.80,.92); seats(s,.12,-.10,.32,'skin'); dash(s,.70,.70,.56);
+    // capot moteur: persiennes, puis la dorsale
+    for(let i=0;i<7;i++){const t=.10+i*.115,p=C.roofAt(0,1),z=lp(-.50,-1.86,t),y=lp(1.085,.905,t)+.012*Math.sin(Math.PI*t);s.black.blob([0,y+.012,z],[lp(.66,.44,t),.022,.13],.35,false,.16);}
+    { const n=N(20),top=t=>[1.085+.055*Math.sin(Math.PI*Math.min(1,t*1.15))+.05*t,lp(-.30,-2.36,t)],low=t=>[lp(1.06,.88,t**.8),lp(-.30,-2.24,t)]; for(const x of [-.009,.009])s.black.grid([top,low].map(f=>Array.from({length:n+1},(_,i)=>{const [y,z]=f(i/n);return [x,y,z];})),false); s.black.grid([-.009,.009].map(x=>Array.from({length:n+1},(_,i)=>{const [y,z]=top(i/n);return [x,y,z];})),false); }
+    // nez: lames de lumière, deux bouches, lame au ras du sol
+    panel(s.black,[[2.26,.80],[2.20,.03],[1.56,.10],[1.80,.74]],(z,t,o)=>K.on(3,z,t,o),.005,.012,14,6); for(const [a,b,t0,t1] of [[2.22,1.66,.10,.20],[2.23,1.84,.44,.52]])s.lamp.grid([0,1].map(k=>Array.from({length:14},(_,j)=>K.on(3,lp(a,b,j/13),lp(t0,t1,j/13)+k*.055,.009))));
+    panel(s.matte,[[.30,.37],[.72,.35],[.70,.20],[.36,.185]],F,.006,.05,10,6); panel(s.matte,[[0,.255],[.25,.265],[.22,.175],[0,.17]],F,.006,.05,8,4); bars(s.black,F,.33,.71,[.235,.285],.010,.016); s.chrome.blob(F(0,.385,.004),[.11,.05,.02],.8,false);
+    { const sp=(x,o)=>{const p=F(Math.min(x,.76),.18,o);p[0]=x;p[2]-=.60*ss(.70,.98,x);return p;}; s.black.grid(Array.from({length:N(20)+1},(_,k)=>{const x=.97*k/N(20);return [[0,.150,-.04],[0,.132,.075],[0,.112,.075],[0,.108,-.2]].map(([,y,o])=>{const p=sp(x,o);p[1]=y+.05*ss(.80,.97,x);return p;});})); }
+    for(const x of [.30])panel(s.matte,[[1.62,.30],[1.62,.95],[1.36,.98],[1.30,.30]],(z,t,o)=>K.on(4,z,1-t,o),.005,.02,5,8);
+    // flancs: grande prise d'air et bas de caisse
+    panel(s.matte,[[-.80,.08],[-.18,.08],[-.02,.92],[-.74,.92]],(z,t,o)=>K.on(2,z,t,o),.006,.03,10,8); panel(s.matte,[[-.86,.40],[-.30,.40],[-.20,1],[-.80,1]],(z,t,o)=>K.on(1,z,t,o),.006,.03,9,5); for(const z of [-.34,-.52,-.70])s.black.grid([0,1].map(k=>Array.from({length:8},(_,j)=>K.on(2,z-k*.03+.12*j/7,lp(.10,.90,j/7),.010+k*.016))));
+    s.black.grid(Array.from({length:N(22)+1},(_,k)=>{const z=lp(-.88,1.04,k/N(22)),p=K.S(0,z,0);return [[p[0]+.012,.18,p[2]],[p[0]+.045,.13,p[2]],[p[0]+.03,.10,p[2]],[p[0]-.12,.10,p[2]]];}));
+    // arrière: barre de feux d'un bord à l'autre, deux gros échappements au centre, diffuseur
+    panel(s.black,[[0,.80],[.79,.785],[.80,.55],[0,.55]],B,.006,.03,18,6); bars(s.red,B,0,.78,[.742],.020,.012); panel(s.red,[[.755,.745],[.785,.745],[.79,.60],[.765,.60]],B,.012,.02,2,5); bars(s.matte,B,0,.72,[.69,.655,.62],.010,.010); for(const x of [.115])pipe(s,x,.60,-2.56,.075); plate(s,B,.475,-1);
+    panel(s.matte,[[0,.45],[.68,.45],[.62,.36],[0,.36]],B,.010,.05,14,3); for(const x of [.08,.24,.40,.56])s.black.box(x,.27,-2.36,.014,.20,.46,true,.30); s.matte.grid([[.36,-2.46],[.22,-2.30],[.14,-1.95]].map(([y,z])=>[[-.74,y,z],[0,y,z],[.74,y,z]]),false);
+    K.door(s.matte,.92,-.16,.84,-.22); K.seam(s.matte,K.run([3,.98,.95],[3,2.16,.93],16)); mirror(s,.96,.90,.74,'paint',[.17,.07,.12],.13);
+    s.matte.box(0,.16,0,1.3,.07,4.5,false); return {wheels,style:'gt',rim:'metal',seat:[-.03,-.27,.12]}; },
+
   charrue(s){ const wheels=[{z:1.62,y:.52,r:.52,R:.60,w:.36,x:.92,side:.19},{z:-1.05,y:.52,r:.52,w:.44,x:.94,side:.19},{z:-2.2,y:.52,r:.52,w:.44,x:.94,side:.19}];
     const K=kit({nz:40,wheels:[wheels[0]],z:[.76,1.1,1.7,2.2,2.46],w0:[1.05,1.08,1.08,1.07,1.0],y0:.90,w1:[1.08,1.115,1.115,1.105,1.04],y1:1.08,w2:[1.09,1.125,1.125,1.115,1.045],y2:1.46,w3:[1.07,1.10,1.10,1.09,1.02],y3:1.78,w4:[1.02,1.05,1.05,1.03,.96],y4:1.815,y5:1.82,rf:.14,rb:.03,nose:[.02,.12],tail:[0,0],zn:1.9,zt:.9,bulge:[.004,.008,.01,.01,0]}),F=K.front,B=K.back;
     K.sides(s.paint); K.top(2.36,2.46,s.paint,3); F.fill(s.paint); B.fill(s.paint); K.arches(s.paint,s.matte,.06,s.night);

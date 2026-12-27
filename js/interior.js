@@ -70,6 +70,8 @@ const mats=()=>{ SOLID??=homeMat(U,{mat:{shadowSide:THREE.FrontSide}}); SOFT??=h
 const REAL={[H.tile]:0xe9e8e4,[H.check]:0x96958f,[H.cement]:0xb5b0a4,[H.slate]:0x6a6c6e,[H.terrazzo]:0xcfcbc3,[H.marble]:0xe4e2de,[H.dark]:0x2b2b2d};
 
 // prépare les matières d'avance, pour que la première porte s'ouvre vite
+export const homeMats=()=>{mats();return {U,SOLID,SOFT,GLASS};};
+export { REAL };
 export function warmHome(renderer,cam,tones){ mats(); const s=new THREE.Scene(),g=new THREE.BoxGeometry(1,1,1),l=new THREE.DirectionalLight(0xffffff,1); l.castShadow=true; s.add(l,l.target,backdrop(8,8)); BALL??=makeBall(U,.23); s.add(BALL.g); for(const m of [SOLID,SOFT,GLASS,LED,flame(),homeMat(U,{plain:true,id:H.paper,mat:{map:art(1,0x888888)}})]){const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;s.add(q);} tones(false); const p=renderer.compileAsync(s,cam); tones(true); return p; }
 export function buildHouse(L,photos,outside){ mats();
   const scene=new THREE.Scene(), levels=plan(L), R=rng(+L.id.slice(3)+5), o=decor(L), seed=+L.id.slice(3), keepers=new Set([SOLID,SOFT,GLASS,LED]);
@@ -130,12 +132,19 @@ export function buildHouse(L,photos,outside){ mats();
       rooms.push({x0:0,x1:W,z0:0,z1:D,wall:0xeee8dc,side:0,floor:0x9a72c0,H:Hb,lamps:[],wins:[]});
       wall(0,0,0,W,[win(W*.3),win(W*.8)],.22); wall(0,D,0,W,[win(W*.22),win(W*.75)],.22); wall(1,0,0,D,[],.22); wall(1,W,0,D,[win(D*.62)],.22);
       floor(0,W,0,D,H.shag,0xb48ad6); ceiling(); for(let x=.5;x<W-.2;x+=.6)B(x,Hb-.07,cz,.06,.14,D-.24,0xb58a58,H.wood,{r:.004,no:1});
-      // le poteau, au centre exact, et la poutre qu'il soutient
+      const party=!!L.disco; // une seule maison du village a la piste, le poteau et la boule disco
       B(cx,Hb-.27,cz,W-.24,.24,.08,0x8d3f33,H.paint,{no:1}); for(const y of [Hb-.15,Hb-.39])B(cx,y,cz,W-.24,.03,.24,0x8d3f33,H.paint,{no:1});
-      cyl(cx,(Hb-.42)/2,cz,.15,Hb-.42,0xd5d9df,H.chrome); cyl(cx,1.72,cz,.2,.12,0x9aa0a8,H.steel); B(cx,.025,cz,.36,.05,.36,0x9aa0a8,H.steel); B(cx,Hb-.42,cz,.32,.03,.28,0x9aa0a8,H.steel); for(const a of [-.13,.13])for(const c of [-.13,.13])cyl(cx+a,.06,cz+c,.04,.04,0x3a3d47,H.steel);
-      hard(cx-.1,cx+.1,cz-.1,cz+.1);
-      // trois divans autour du poteau et deux le long de la piste; [quart de tour, recul, palette]
-      const SOFAS=[[0,0,0],[1,0,1],[3,0,1],[1,-2.55,0],[3,-2.55,0]];
+      // le poteau, au centre exact, et la poutre qu'il soutient
+      if(party){ cyl(cx,(Hb-.42)/2,cz,.15,Hb-.42,0xd5d9df,H.chrome); cyl(cx,1.72,cz,.2,.12,0x9aa0a8,H.steel); B(cx,.025,cz,.36,.05,.36,0x9aa0a8,H.steel); B(cx,Hb-.42,cz,.32,.03,.28,0x9aa0a8,H.steel); for(const a of [-.13,.13])for(const c of [-.13,.13])cyl(cx+a,.06,cz+c,.04,.04,0x3a3d47,H.steel);
+      hard(cx-.1,cx+.1,cz-.1,cz+.1); }
+      // trois divans en U et, avec la piste, deux de plus le long de la passerelle; [quart de tour, recul, palette]
+      const SOFAS=[[0,0,0],[1,0,1],[3,0,1],...party?[[1,-2.55,0],[3,-2.55,0]]:[]];
+      if(!party){ // table basse au milieu des divans, puis table de billard
+        b.lathe(cx,0,cz,[[0,.40],[.50,.40],[.515,.415],[.515,.435],[.50,.45],[0,.45]],0x8a5a34,H.grain,{n:44}); b.lathe(cx,0,cz,[[0,.0],[.27,0],[.27,.02],[.06,.05],[.05,.40]],0x24252a,H.steel,{n:28}); b.lathe(cx-.16,.45,cz+.1,[[0,0],[.07,0],[.15,.05],[.145,.055],[.06,.012],[0,.012]],0x3f7f8a,H.china,{n:26,no:1}); for(const [u,v,c] of [[.2,-.12,0xb0372c],[.2,-.12,0xe6ddcb]])b.rb(cx+u,c===0xb0372c?.462:.484,cz+v,.21,.022,.15,c,H.linen,{r:.004,ry:c===0xb0372c?.3:.05,no:1}); solid(cx-.5,cx+.5,cz-.5,cz+.5);
+        const tz=(1.15+cz-1.15)/2+.25,tx=cx,w2=1.10,d2=.60,wood=0x5a3320; B(tx,.80,tz,w2*2-.24,.05,d2*2-.24,0x1f7a52,H.linen,{r:0}); for(const k of [-1,1]){ B(tx,.82,tz+k*(d2-.06),w2*2,.12,.12,wood,H.grain,{r:.02}); B(tx+k*(w2-.06),.82,tz,.12,.12,d2*2-.24,wood,H.grain,{r:.02}); B(tx,.838,tz+k*(d2-.145),w2*2-.36,.035,.05,0x176343,H.linen,{r:.012,no:1}); B(tx+k*(w2-.145),.838,tz,.05,.035,d2*2-.36,0x176343,H.linen,{r:.012,no:1}); for(const q of [-1,1])b.lathe(tx+k*(w2-.17),0,tz+q*(d2-.17),[[0,0],[.045,0],[.05,.04],[.035,.10],[.055,.40],[.07,.66],[.09,.70],[.09,.77],[0,.77]],wood,H.wood,{n:20}); }
+        B(tx,.70,tz,w2*2-.1,.17,d2*2-.1,wood,H.wood,{r:.01}); for(const [u,v] of [[-1,-1],[0,-1],[1,-1],[-1,1],[0,1],[1,1]])b.cyl(tx+u*(w2-.13),.826,tz+v*(d2-.13),.115,.008,0x0c0c0e,H.leather,{n:20,no:1});
+        const BC=[0xe0b43c,0x0b4ea2,0xb0372c,0x5a3a8a,0xd9702f,0x2f6656,0x7a2430,0x17181c,0xe0b43c,0x0b4ea2]; let n=0; for(let r=0;r<4;r++)for(let q=0;q<=r;q++)b.ball(tx+.36+r*.050,.853,tz+(q-r/2)*.058,.056,.056,BC[n++%10],H.gloss,{n:14,m:9,no:1}); b.ball(tx-.55,.853,tz+.05,.056,.056,0xf4f1e8,H.gloss,{n:14,m:9,no:1}); b.tube([[tx-.62,.90,tz+.06],[tx-1.55,1.0,tz+.16]],.010,0xc89a63,H.wood,{n:8});
+        b.tube([[tx,Hb-.05,tz],[tx,1.86,tz]],.008,0xc9a15a,H.brass,{n:6}); for(const k of [-.45,.45]){ b.tube([[tx,1.88,tz],[tx+k,1.80,tz]],.010,0xc9a15a,H.brass,{n:6}); b.lathe(tx+k,1.60,tz,[[.17,0],[.165,.02],[.06,.13],[.03,.19],[0,.20]],0x1f5a44,H.gloss,{n:26,no:1}); b.ball(tx+k,1.635,tz,.075,.09,0xffdfae,H.lamp,{ex:80,no:1}); } lampAt(0,tx,1.55,tz,3.0); solid(tx-w2,tx+w2,tz-d2,tz+d2); }
       for(const [q,h,c] of [[2.62,.022,0x2a4f5a],[2.26,.026,0xe4d7bb],[1.92,.030,0x2a4f5a]])b.lathe(cx,0,cz,[[q/2,0],[q/2,h-.004],[q/2-.006,h],[0,h]],c,H.shag,{n:48,no:1});
       for(const [k,oz,pal] of SOFAS){ const a=k*Math.PI/2,sn=Math.round(Math.sin(a)),cs=Math.round(Math.cos(a)),[c,p1,p2]=pal?[0xb98230,0x2f6f78,0xf1ede4]:[0x2b626b,0xd9a243,0xb7553f];
         K.turn(cx+2.27*sn,0,cz+oz+2.27*cs,a+Math.PI,()=>sofa(K,{w:1.62,d:.88,z0:.06,n:2,st:1,col:c,mat:H.cord,pil:[p1,p2],wood:0x3a2a1e}));
@@ -144,17 +153,17 @@ export function buildHouse(L,photos,outside){ mats();
       for(const [x,z] of [[cx,D-1.9],[W-1.85,1.3],[2.75,D-2.7],[2.9,1.4],[W-2.35,D-2.7]]){b.cyl(x,Hb-.152,z,.16,.02,0xf4f2ee,H.paint,{no:1,n:22});b.cyl(x,Hb-.166,z,.12,.012,0xffeed6,H.lamp,{ex:90,no:1,n:22});lampAt(0,x,Hb-.4,z,1.7);}
       stairs(.11,1.75,l.Db,1,0,.19); wall(1,1.82,0,l.Db-.75,[],.12);
       // boule disco et rubans de LED (voir disco.js)
-      const by=1.95,bz=cz+.72; U.uBall.value.set(cx,by,bz); U.uPole.value.set(cx,0,cz); BALL??=makeBall(U,.23); ball=BALL; ball.g.traverse(q=>{if(q.material)keepers.add(q.material);}); ball.g.position.set(cx,by,bz); ball.g.userData.soft=true; g.add(ball.g); cyl(cx,(Hb+by+.2)/2,bz,.018,Hb-by-.2,0x3a3d47,H.steel); cyl(cx,Hb-.17,bz,.13,.08,0x3a3d47,H.steel); cyl(cx,by+.235,bz,.08,.05,0x3a3d47,H.steel);
-      const led=new Builder(), S=(x,y,z,sx,sy,sz)=>led.box(x,y,z,sx,sy,sz,0xffffff); for(const z of [.135,D-.135])S(cx,Hb-.17,z,W-.26,.035,.03); for(const x of [.135,W-.135])S(x,Hb-.17,cz,.03,.035,D-.26); for(const k of [-.165,.165])S(cx,Hb-.385,cz+k,W-.3,.03,.03);
+      const by=1.95,bz=cz+.72; if(party){ U.uBall.value.set(cx,by,bz); U.uPole.value.set(cx,0,cz); BALL??=makeBall(U,.23); ball=BALL; ball.g.traverse(q=>{if(q.material)keepers.add(q.material);}); ball.g.position.set(cx,by,bz); ball.g.userData.soft=true; g.add(ball.g); cyl(cx,(Hb+by+.2)/2,bz,.018,Hb-by-.2,0x3a3d47,H.steel); cyl(cx,Hb-.17,bz,.13,.08,0x3a3d47,H.steel); cyl(cx,by+.235,bz,.08,.05,0x3a3d47,H.steel); }
+      const led=new Builder(), S=(x,y,z,sx,sy,sz)=>led.box(x,y,z,sx,sy,sz,0xffffff); if(party){ for(const z of [.135,D-.135])S(cx,Hb-.17,z,W-.26,.035,.03); for(const x of [.135,W-.135])S(x,Hb-.17,cz,.03,.035,D-.26); for(const k of [-.165,.165])S(cx,Hb-.385,cz+k,W-.3,.03,.03);
       for(let i=0;i<130;i++){const a=i*.36;led.box(cx+Math.sin(a)*.082,.1+i*.0122,cz+Math.cos(a)*.082,.032,.016,.014,0xffffff,a);}
-      for(const [k,oz] of SOFAS){const a=k*Math.PI/2,sn=Math.round(Math.sin(a)),cs=Math.round(Math.cos(a));led.box(cx+1.33*sn,.1,cz+oz+1.33*cs,1.5,.025,.025,0xffffff,a);}
+      for(const [k,oz] of SOFAS){const a=k*Math.PI/2,sn=Math.round(Math.sin(a)),cs=Math.round(Math.cos(a));led.box(cx+1.33*sn,.1,cz+oz+1.33*cs,1.5,.025,.025,0xffffff,a);} }
       // piste de défilé surélevée: rideau, marche, passerelle, scène ronde autour du poteau
-      const ph=.4,pw=.6,pz=1.5,dk=0x17141d,wh=0xf4f1f7; zones.push([cx-pw,cx+pw,pz-.32,pz,ph/2],[cx-pw,cx+pw,pz,cz,ph],{x:cx,z:cz,r:pw,h:ph});
+      if(party){ const ph=.4,pw=.6,pz=1.5,dk=0x17141d,wh=0xf4f1f7; zones.push([cx-pw,cx+pw,pz-.32,pz,ph/2],[cx-pw,cx+pw,pz,cz,ph],{x:cx,z:cz,r:pw,h:ph});
       B(cx,ph/4,pz-.16,pw*2,ph/2,.32,dk,H.gloss,{r:.006}); B(cx,ph/2+.004,pz-.16,pw*2-.06,.012,.28,wh,H.china,{r:.004,no:1}); B(cx,ph/2,(pz+cz)/2,pw*2,ph,cz-pz,dk,H.gloss,{r:.006}); b.cyl(cx,ph/2,cz,pw*2,ph,dk,H.gloss,{n:44,r:.008});
       B(cx,ph+.004,(pz+cz)/2,pw*2-.1,.014,cz-pz-.04,wh,H.china,{r:.004,no:1}); b.cyl(cx,ph+.004,cz,pw*2-.1,.014,wh,H.china,{n:44,r:.004,no:1}); B(cx,ph+.0135,(pz+cz-.5)/2,.05,.006,cz-pz-1,0xb58ad6,H.china,{r:0,no:1}); cyl(cx,ph+.03,cz,.34,.05,0x9aa0a8,H.steel);
       col.push([cx-.8,cx+.8,cz-.12,cz+.8,.1]); // en haut: s'arrêter avant la poutre et la boule
       for(const k of [-1,1])S(cx+k*(pw+.008),ph-.03,(pz+cz)/2,.018,.03,cz-pz); S(cx,ph-.03,pz-.008,pw*2,.03,.018); S(cx,ph/2-.03,pz-.328,pw*2,.03,.018); for(let i=0;i<=16;i++){const a=-Math.PI/2+i/16*Math.PI;led.box(cx+Math.sin(a)*(pw+.008),ph-.03,cz+Math.cos(a)*(pw+.008),.125,.03,.018,0xffffff,a);}
-      s.mat=H.drape; s.turn(cx,0,.24,0,0,0,()=>s.grid(90,8,(u,v)=>{const t=v*.5+.5;return [u*1.06,2.22-t*2.19,Math.sin(u*46)*(.028+.016*t)+Math.sin(u*19+t)*.012];},0x8a1f55)); s.mat=0; B(cx,2.24,.24,2.24,.055,.10,0xc9a15a,H.brass,{no:1}); solid(cx-1.06,cx+1.06,0,.32); for(const k of [-1.1,1.1])S(cx+k,1.12,.27,.03,2.2,.03);
+      s.mat=H.drape; s.turn(cx,0,.24,0,0,0,()=>s.grid(90,8,(u,v)=>{const t=v*.5+.5;return [u*1.06,2.22-t*2.19,Math.sin(u*46)*(.028+.016*t)+Math.sin(u*19+t)*.012];},0x8a1f55)); s.mat=0; B(cx,2.24,.24,2.24,.055,.10,0xc9a15a,H.brass,{no:1}); solid(cx-1.06,cx+1.06,0,.32); for(const k of [-1.1,1.1])S(cx+k,1.12,.27,.03,2.2,.03); }
       // bar: comptoir, tabourets, étagères de bouteilles (étiquettes vierges, aucune marque)
       { const bw=1.4,z1=D-1.6,z2=D-1.1,zb=D-.27,zm=(z1+z2)/2,br=0xc9a15a,bar=0x7a4a28;
       B(cx,.53,zm+.03,bw*2-.08,1.06,.42,0x3a2030,H.wood); for(let i=0;i<9;i++)b.cush(cx-bw+.21+i*.299,.60,z1+.055,.292,.09,.82,0x7c2150,H.leather,{p:9,q:.5,rx:Math.PI/2,nu:6,nv:7}); B(cx,.06,zm+.03,bw*2-.04,.12,.44,0x17141d,H.gloss);
