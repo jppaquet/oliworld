@@ -1,0 +1,99 @@
+# Met le jeu en ligne sur Azure Static Web Apps (plan gratuit).
+#
+#   envoi sur main            -> le site public est remplacé
+#   demande de fusion (PR)    -> copie de test à une adresse à part, effacée à la fermeture
+#   bouton « Run workflow »   -> remet la version de main en ligne
+#
+# Le site a été créé une fois pour toutes avec :
+#   az group create -n rg-oliworld-prod -l centralus
+#   az staticwebapp create -n swa-oliworld-prod -g rg-oliworld-prod -l centralus --sku Free
+#
+# Son jeton de déploiement est le secret GitHub AZURE_STATIC_WEB_APPS_API_TOKEN. Il ne donne accès
+# qu'à ce site. Pour le changer :
+#   az staticwebapp secrets reset-api-key -n swa-oliworld-prod -g rg-oliworld-prod
+#   az staticwebapp secrets list -n swa-oliworld-prod -g rg-oliworld-prod --query properties.apiKey -o tsv \
+#     | gh secret set AZURE_STATIC_WEB_APPS_API_TOKEN
+
+name: Mise en ligne
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un envoi à la fois par adresse.
+concurrency:
+  group: mise-en-ligne-${{ github.event.number || 'production' }}
+
+jobs:
+  envoyer:
+    name: Vérifier et envoyer le site
+    # Une PR venant d'un autre dépôt n'a pas accès au jeton : elle est ignorée.
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.event_name == 'pull_request' && 'essai' || 'production' }}
+      url: ${{ steps.azure.outputs.static_web_app_url }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      # Tout le dépôt, sauf la documentation et les fichiers cachés (.git, .github...).
+      - name: Préparer les fichiers du site
+        run: rsync -a --exclude='.*' --exclude='*.md' --exclude=/_site ./ _site/
+
+      # Une erreur de syntaxe ou un fichier manquant empêche tout le jeu de démarrer. Azure distingue les
+      # majuscules dans les noms de fichiers, un Mac non : « Town.js » marche sur le Mac, pas en ligne.
+      - name: Vérifier les scripts et les fichiers demandés
+        working-directory: _site
+        run: |
+          ok=true
+          for f in js/*.js; do
+            node --input-type=module --check < "$f" || { echo "::error::$f : erreur de syntaxe"; ok=false; }
+          done
+          demandes() {
+            grep -oE '(src|href)="[^":]+"' index.html | cut -d'"' -f2
+            grep -ohE "(from|import) *\(? *['\"]\./[^'\"]+" js/*.js | sed -E "s|.*['\"]\./|js/|"
+            grep -rhoE "['\"\`][A-Za-z0-9_-]+/[A-Za-z0-9_/-]+\.(jpg|png|webp|svg|mp3|ogg|wav|glb|json)['\"\`]" js index.html style.css | tr -d "'\"\`"
+          }
+          for p in $(demandes | sort -u); do
+            [ -f "$p" ] || { echo "::error::$p est demandé par le jeu, mais n'existe pas"; ok=false; }
+          done
+          echo "$(demandes | sort -u | wc -l) fichiers demandés, $(find . -type f | wc -l) fichiers à envoyer"
+          $ok
+
+      - name: Envoyer sur Azure
+        id: azure
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1, 2024-09-11
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          app_location: _site
+          output_location: ''
+          skip_app_build: true
+
+  fermer:
+    name: Effacer la copie de test
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1, 2024-09-11
+        with:
+          action: close
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          app_location: _site
