@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { AIRPORTS, height } from './relief.js';
+import { people, eye as folkEye } from './gens.js';
+import { buildAirport } from './aeroport.js';
 import { thing, hold } from './physics.js';
 import { buildFarm, buildPetShop } from './ferme.js';
 import { Builder, G, rng, tiles, canvasTex, SUN } from './build.js';
@@ -105,6 +108,9 @@ export const KIDS=[
 ].map(site);
 export const FARM=site(['ferme','ferme','Ferme des Flocons',74,1,44,{},{z0:-62,hello:'Te voilà à la Ferme des Flocons. Débarque et va flatter les animaux : E devant une vache, un cheval ou un mouton'}]), PETSHOP=site(['animalerie','animalerie','Animalerie Pattes et plumes',6,1,13,{},{z0:-10,hello:'Te voilà à l’animalerie. Appuie sur E pour entrer et repartir avec un chat, un chien ou un oiseau'}]);
 export const SITES=[...KIDS,FARM,PETSHOP];
+/* Aéroport, à l'ouest du village: son chemin et ses deux carrefours s'ajoutent au réseau une fois le village construit, pour ne déranger aucun tirage. */
+const AP=AIRPORTS[0], W0=nodes[key[[-4,2]]], AR=(()=>{ const x=AP.x+288,z=AP.z,len=Math.hypot(x-W0.x,z-W0.z); return {a:key[[-4,2]],b:-1,name:'chemin de l’Aéroport',base:100,quiet:1,len,dx:(x-W0.x)/len,dz:(z-W0.z)/len,x,z}; })();
+export const AIR={id:'aeroport',kind:'aeroport',name:AP.name,address:AP.name,x:AP.x+236,z:AP.z,hello:'Te voilà à l’aéroport. Débarque, contourne l’aérogare et approche-toi d’un avion : E pour le piloter'};
 for(const P of SITES) for(const l of lots){ const [u,v]=localTo(P,l.x,l.z); if(Math.abs(u)<P.hw+8.5&&v>(P.z0??-31)-6&&v<26){ if(l.listing)console.warn('annonce déplacée',P.name,l.listing.id); else l.gone=true; } }
 const inKids=(x,z,m=0)=>SITES.some(P=>{const [u,v]=localTo(P,x,z);return Math.abs(u)<P.hw+m&&v>(P.z0??-31)-m&&v<24;});
 export const SPAS={...project(nodes[key[[1,-2]]].x,nodes[key[[1,-2]]].z+0,edges.find(e=>e.name===VILLAS)),address:'Rue OLI Paquet',street:VILLAS,id:'villas',hello:'Bienvenue sur la rue OLI Paquet : que des villas, toutes avec un spa. Débarque et va au bord d’un spa pour y entrer'}; SPAS.stop=project(SPAS.x,SPAS.z,SPAS.e);
@@ -120,12 +126,13 @@ const inPos=(P,f)=>{ const h={base:new THREE.Matrix4().makeRotationY(P.ry).setPo
 
 /* Terrasse et spa d'une villa: bassin rond, eau éclairée, bulles, marches, chaises longues et guirlande. x = centre, k = côté de la maison */
 const TUB=new THREE.CylinderGeometry(.5,.5,1,24).toNonIndexed();
+let bathers=[];
 function spa(b,x,z,k){ const m=b.main,WOODS=0x9a6b42; TUB.computeVertexNormals(); m.box(x,.2,z,6.2,.4,6.6,0xb08a62); for(let i=-9;i<=9;i++) m.box(x+i*.33,.405,z,.03,.02,6.6,0x7d5d3f); m.box(x,.12,z+3.45,2.6,.24,.5,0x9a7a55);
   m.add(TUB,x,.86,z-.7,3.5,.92,3.5,WOODS); for(let i=0;i<20;i++){const a=i/20*Math.PI*2; m.box(x+Math.sin(a)*1.76,.86,z-.7+Math.cos(a)*1.76,.07,.9,.05,0x7d5230,a);} m.add(TUB,x,1.34,z-.7,3.8,.1,3.8,0x3f454f); b.glow.add(TUB,x,1.40,z-.7,3.0,.03,3.0,0x5fe0e6); b.glow.add(TUB,x,1.415,z-.7,1.9,.03,1.9,0x8ff0f0);
   for(let i=0;i<16;i++){const a=i*2.4,q=.25+(i%5)*.24; m.add(G.ball,x+Math.sin(a)*q,1.43,z-.7+Math.cos(a)*q,.22,.09,.22,0xffffff);} for(let i=0;i<2;i++) m.box(x,.55+i*.3,z+1.5-i*.35,1.3,.3+i*.02,.36,0xb08a62);
   for(const u of [-1,1]){ m.box(x+u*1.7,.62,z+2.3,.72,.1,1.6,0xf4f1ea); m.box(x+u*1.7,.86,z+1.7,.72,.1,.75,0xf4f1ea,0,-.7); m.box(x+u*1.7,.68,z+2.35,.6,.06,1.3,u>0?0x1fa3a8:0xe8542f); }
   for(const [u,v] of [[-3,-3.2],[3,-3.2],[-3,3.2],[3,3.2]]) m.box(x+u,1.7,z+v,.12,2.7,.12,0x6d4a2e); for(const v of [-3.2,3.2]) for(let i=0;i<9;i++) b.glow.box(x-2.8+i*.7,2.95-Math.sin((i+.5)/9*Math.PI)*.22,z+v,.09,.12,.09,0xffd98a); for(let i=0;i<8;i++) m.box(x+k*3.02,1.3,z-3+i*.86,.07,1.8,.72,0x8f633c);
-  const who=R(); for(const [a,tq,p] of [[2.1,0xd92f27,.5],[-1.9,0x0b4ea2,.28]]) if(who<p){ const u=x+Math.sin(a)*1.1,v=z-.7+Math.cos(a)*1.1; m.add(G.ball,u,1.44,v,.52,.34,.36,0xe8b796); m.add(G.ball,u,1.78,v,.32,.36,.32,0xe8b796); m.add(G.ball,u,1.90,v,.36,.26,.36,tq); m.add(G.ball,u,2.06,v,.12,.12,.12,0xffffff); } }
+  const who=R(); for(const [a,tq,p] of [[2.1,0xd92f27,.5],[-1.9,0x0b4ea2,.28]]) if(who<p) bathers.push({b:b.main.base.clone(),x:x+Math.sin(a)*1.05,z:z-.7+Math.cos(a)*1.05,a:a+Math.PI,hat:tq}); }
 
 const inFood=(x,z)=>{const dx=x-FOOD.x,dz=z-FOOD.z,c=Math.cos(FOOD.ry),s=Math.sin(FOOD.ry);return [dx*c-dz*s,dx*s+dz*c];};
 // circulation d'une rue: 1 = rue principale, salée et bien dégagée
@@ -220,13 +227,17 @@ export function buildTown(scene,renderer){
   for(let i=0;i<8;i++){const a=i/8*6.28+.3,q=rr(.35,.7),x=LAKE.x+Math.sin(a)*q*LAKE.rx,z=LAKE.z+Math.cos(a)*q*LAKE.rz,c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,rr(-.6,.6)); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0);} at(0,0,0);
   for(let i=0,n=0;n<950&&i<14000;i++){ const x=rr(-930,river-8),z=rr(-600,600); if(Math.abs(x)<430&&Math.abs(z)<240||inLake(x,z,7))continue; const far=x<WORLD.edge.x0||Math.abs(z)>470; if(!far&&R()<.6)continue; if(nearest(x,z).d<13||lots.some(l=>!l.gone&&Math.hypot(l.x-x,l.z-z)<(l.chic?20:15.5)))continue; const er=inKids(x,z,3)&&undo(); (R()<.8?spruce:maple)(b.main,x,z,rr(1.2,far?3:2.4)); round(x,z,.5); n++; if(er)er(); if(b.main.p.length>4e6)lay(); }
   // montagnes boisées autour du village; on laisse libres la montagne de ski et la vallée de la rivière
-  { for(let i=0;i<54;i++)for(let k=0;k<4;k++)R(); const e=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);}; mountains(scene,-215,0,(x,z)=>(1-(1-e(300,430,Math.abs(z)))*e(210,330,x)*(1-e(940,1080,x)))*(.22+.78*e(70,300,Math.abs(x-river-45)))); }
+  for(let i=0;i<54;i++)for(let k=0;k<4;k++)R(); mountains(scene,-215,0,height);
   // écoles, garderies et parcs, avec leur propre tirage au sort
   dice=rng(515); const kids=buildKids(scene,b,flatB,KIDS,{win,door,roofX,spruce,maple,parked,obb,round});
   // ferme du rang du Verger et animalerie de la rue Principale
   dice=rng(616); const farm=buildFarm(scene,b,flatB,FARM,{win,door,roofX,obb,round}), pets=buildPetShop(scene,b,flatB,PETSHOP,{win,obb,round});
   dice=first; lay();
 
+  // chemin de l'aéroport: on enlève les arbres qui le bouchent
+  const onWay=(x,z,m)=>{ const q=project(x,z,AR); return x<-752&&q.d<m; }; for(let i=TREES.length-1;i>=0;i--)if(onWay(TREES[i].x,TREES[i].z,16))TREES.splice(i,1); for(let i=colliders.length-1;i>=0;i--)if(colliders[i].r===.5&&onWay(colliders[i].x,colliders[i].z,16))colliders.splice(i,1);
+  { const q=rng(77); for(let i=0,n=0;n<330&&i<4000;i++){ const x=AP.x-205+q()*560,z=-640+q()*1360,u=x-AP.x,v=z-AP.z; if(u>-52&&u<330&&Math.abs(v)<205||Math.abs(u)<70&&Math.abs(v)<620||u<90&&u>-60&&Math.abs(v)<470||project(x,z,AR).d<18)continue; TREES.push({x,y:-.05,z,s:5.4*(1.2+q()*1.9),k:q()<.82?Math.floor(q()*3):3+Math.floor(q()*3),r:q()*6.28,t:.82+.3*q(),w:1}); round(x,z,.5); n++; } }
+  { const f=new Builder(),k=new Builder(),[x,z,ry]=mid(AR),q=rng(31); f.at(x,0,z,ry); f.as(MAT.slush).box(0,0,0,11,.06,AR.len,0x8d8a86).as(MAT.road,0,160).box(0,.03,0,8.2,.08,AR.len,0xffffff).as(); f.at(AR.x,0,AR.z).as(MAT.asphalt).add(TUB,0,.035,0,13,.084,13,0x5d5e62).as(); k.at(x,0,z,ry); for(const s of [1,-1])for(let t=-AR.len/2+18;t<AR.len/2-14;t+=5.2)k.as(MAT.snow).slab(s*6.4,0,t,1.9+q(),.35+q()*.5,6.4,0); chunks.push(...tiles(scene,f,snow.street,{cast:false}),...tiles(scene,k,vc)); }
   // panneaux de rue et enseignes
   const boards={}, boardOf=(txt,w,h,bg)=>{ const key=[txt,w,h,bg].join(); if(boards[key])return boards[key]; const W0=w<3?512:1024,t=canvasTex(W0,Math.round(W0*h/w),(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle='#fff';g.lineWidth=H*.05;g.strokeRect(H*.09,H*.09,W-H*.18,H*.82);g.fillStyle='#fff';g.font=`800 ${H*.5}px Overpass,Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H*.54,W-H*.6);}); return boards[key]=new THREE.MeshStandardMaterial({roughness:.6,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25}); };
   const sign=(txt,x,y,z,ry,w,h,bg='#0b4ea2')=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.06),boardOf(txt,w,h,bg)); m.position.set(x,y,z); m.rotation.y=ry; scene.add(m); return m; };
@@ -240,6 +251,8 @@ export function buildTown(scene,renderer){
   const rink=buildRink(scene,RINK,{vc,sign,roofX,door,siding,parked,obb,round},-Math.sign(Math.cos(RINK.ry)*RINK.e.dx-Math.sin(RINK.ry)*RINK.e.dz)); update.push(rink.tick);
   // patinoire du parc, à côté de l'église: x dans la longueur de la glace
   const pond=buildPond(scene,PATIO,vc); update.push(pond.tick);
+  // baigneurs des spas, accoudés au rebord
+  { const v=new THREE.Vector3(),skins=[0xe8b796,0xc98f6b,0x8d5a3c,0xf0c9ab], soak=bathers.map((o,i)=>{ v.set(o.x,0,o.z).applyMatrix4(o.b); const q={px:v.x,pz:v.z,y:.12+v.y,sw:0,outfit:'bain',cap:'tuqueA',coat:0xffffff,trim:[0xd92f27,0x0b4ea2,0x1f7a68][i%3],hat:o.hat,skin:skins[(i*3)%4],scarf:false,arms:[[-.30,1.02,-.45,0],[-.30,1.02,-.45,0]],ph:i*2.1}; v.set(Math.sin(o.a),0,Math.cos(o.a)).transformDirection(o.b); q.a=Math.atan2(v.x,v.z); return q; }), crowd=people(scene,10); bathers=[]; update.push(t=>crowd.draw(soak.filter(o=>Math.hypot(o.px-folkEye.x,o.pz-folkEye.z)<60).map(o=>{o.look=Math.sin(t*.3+o.ph)*.5;return o;}))); }
   // université, rue des Érables
   const campus=buildCampus(scene,UNI,{vc,siding,sign,roofX,win,door,spruce:inPos(UNI,spruce),maple:inPos(UNI,maple),obb,round}); update.push(campus.tick);
   // concessionnaire, rue Principale
@@ -251,6 +264,12 @@ export function buildTown(scene,renderer){
   // mont Saint-Flocon, de l'autre côté de la rivière
   const ski=buildSki(scene,{vc,siding,sign,roofX,win,door,renderer}); update.push(ski.tick);
 
+  const lights=line.list.map(p=>({x:p.lamp[0],y:p.lamp[1],z:p.lamp[2],c:[1,.80,.52],s:.85,r:15.5,k:.88,o:p.o})), kit={vc,glowMat,street:snow.street,snowGround:snow.ground,sign,obb,round,lights,boards}, airport=buildAirport(scene,AP,{...kit,parked:(x,z,h,c)=>PARKED.push({m:new THREE.Matrix4().makeRotationY(h).setPosition(x,.03,z),c})}); chunks.push(...airport.meshes); update.push(airport.tick);
+  // une lampe à la porte de chaque maison, les projecteurs des patinoires, et une rangée le long du chemin de l'aéroport
+  for(const l of lots){ if(l.gone)continue; const k=(l.d||10)/2+1.2; lights.push({x:l.x-l.nx*k,y:2.4,z:l.z-l.nz*k,c:[1,.72,.42],s:0,r:7.5,k:.52}); } for(const [P,r] of [[RINK,30],[PATIO,24]])if(P)for(const [a,q] of [[0,0],[.42,0],[-.42,0]])lights.push({x:P.x+a*r,y:7,z:P.z+q*r,c:[.92,.96,1],s:0,r,k:.62});
+  { const n=Math.floor((AR.len-60)/38),q=new Builder(); for(let i=0;i<=n;i++){ const t=34+i*38,s=i%2?1:-1,x=W0.x+AR.dx*t-AR.dz*s*6.9,z=W0.z+AR.dz*t+AR.dx*s*6.9; if(x>-752)continue; q.at(x,0,z,Math.atan2(AR.dx,AR.dz)); q.as(MAT.metal).add(G.pipe,0,3.6,0,.15,7.2,.15,0x4d5662).box(-s*.9,7.15,0,1.9,.09,.12,0x4d5662); q.as(MAT.lamp,0,14).box(-s*1.6,7.08,0,.5,.03,.18,0xffedd0).as(); const c=round(x,z,.16); c.top=7.2; const u=-s*1.6,ry=Math.atan2(AR.dx,AR.dz); lights.push({x:x+Math.cos(ry)*u,y:7.0,z:z-Math.sin(ry)*u,c:[1,.80,.52],s:.9,r:18,k:.88}); } chunks.push(...tiles(scene,q,vc)); }
+  sign('Aéroport',W0.x-10,2.9,W0.z-9,.9,5.2,1.1,'#14264a');
+  snow.shoulder(...mid(AR),AR.len); snow.dirt(...mid(AR),4.6,AR.len/2,.6,3.2); snow.road(...mid(AR),AR.len+8,.55);
   // neige au sol: rues, bancs, entrées, puis tout ce qui est déjà déneigé
   for(const e of edges) { snow.shoulder(...mid(e),e.len); snow.dirt(...mid(e),4.6,e.len/2,.45+.5*busy(e),3.2); } for(const e of edges) snow.road(...mid(e),e.len-6,busy(e)); for(const n of nodes) snow.cross(n.x,n.z);
   for(const [x,z,ry,q] of banks) snow.bank(x,z,ry,q[0]/2,1.75,.12+q[1]*.5);
@@ -266,11 +285,12 @@ export function buildTown(scene,renderer){
     pickd.forEach((l,k)=>{const c=Math.cos(l.ry),s=Math.sin(l.ry),[x,y,z]=HOLE[l.style]; puff(l.x+x*c+z*s,y,l.z-x*s+z*c,k*.13,1);}); lots.forEach((l,k)=>{ if(l.spa) for(const d of [-.6,.6]) puff(l.spa[0]+d,1.5,l.spa[1]-d*.6,k*.21+d*.3,.7); }); }
   function puff(x,y,z,o,k){ for(let i=0;i<4;i++){const p=new THREE.Sprite(smMat); p.visible=false; scene.add(p); sm.push({p,x,y,z,k,o:i/4+o});} }
   // point de vue: relief de neige autour, et rien de dessiné plus loin que le brouillard
-  const eye={x:0,z:0}, focus=(x,z,far=640)=>{ snow.center(x,z); woods.far=far; woods.update(x,z); ski.woods.update(x,z); eye.x=x; eye.z=z; for(const m of chunks){const c=m.geometry.boundingSphere; m.visible=Math.hypot(c.center.x-x,c.center.z-z)-c.radius<far;} for(const m of plates) if(m.parent===scene) m.visible=Math.hypot(m.position.x-x,m.position.z-z)<130; };
+  const more=[], eye={x:0,z:0}, focus=(x,z,far=640)=>{ snow.center(x,z); woods.far=far; woods.update(x,z); ski.woods.update(x,z); eye.x=x; eye.z=z; for(const w of more)w.update(x,z); for(const m of chunks){const c=m.geometry.boundingSphere; m.visible=Math.hypot(c.center.x-x,c.center.z-z)-c.radius<far;} for(const m of plates) if(m.parent===scene) m.visible=Math.hypot(m.position.x-x,m.position.z-z)<130; };
   update.push(t=>{for(const q of sm){ if(!(q.p.visible=Math.abs(q.x-eye.x)<170&&Math.abs(q.z-eye.z)<170))continue; const f=(t*.11+q.o)%1; q.p.position.set(q.x+f*f*5*q.k,q.y+f*6*q.k,q.z+f*1.5); const s=(.5+f*3)*(f>.75?(1-f)*4:1)*q.k; q.p.scale.set(s,s,1);}});
   numbers(scene,civic); { const drops=[]; for(const l of lots){ if(l.gone||!l.mast)continue; let q=null,m=34; for(const p of line.list){ if(p.e!==l.e)continue; const d=Math.hypot(p.x-l.x,p.z-l.z); if(d<m){m=d;q=p;} } if(q){ const c=Math.cos(l.ry),s=Math.sin(l.ry),[x,y,z]=l.mast; drops.push([[q.x,q.h-1.3,q.z],[l.x+x*c+z*s,y,l.z-x*s+z*c],q.o]); } } wires(scene,line,nodes,drops); }
   const cars=buildParked(scene,PARKED), woods=forest(scene,renderer,TREES); update.push(breeze);
-  return {woods,colliders,update,sun,rink,campus,dealer,garage,iga,ski,sky,cars,snow,focus,pond,kids,farm};
+  AR.b=nodes.length; nodes.push({x:AR.x,z:AR.z}); edges.push(AR); AIR.stop=project(AR.x+14,AR.z,AR); AIR.e=AR;
+  return {kit,lights,boards,airport,chunks,more,woods,colliders,update,sun,rink,campus,dealer,garage,iga,ski,sky,cars,snow,focus,pond,kids,farm};
 }
 // l'entrée de garage est à gauche ou à droite selon le terrain; décalage le long de la rue
 for(const l of lots){ l.drive=l.chic||(l.num>>1)%2?1:-1; const [w]=DIM[l.late?'cottage':(l.look||l.listing)?.style||'cottage']; const ax=Math.cos(l.ry),az=-Math.sin(l.ry); l.sideOff_=e=>(l.chic?6:l.drive*(w/2+2.2))*(ax*e.dx+az*e.dz); }

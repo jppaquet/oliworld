@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, G, canvasTex } from './build.js';
+import { stamp } from './gens.js';
 import { materials, makeWheel, Soup, lp } from './coach.js';
 import { makeCar } from './cars.js';
 import { makeDrift } from './drift.js';
@@ -46,7 +47,7 @@ export function buildBay(calm){ const s=new THREE.Scene(),M=materials(),W=24,D=2
   // murs de côté: jantes et outils
   { const w=makeWheel({r:.42,w:.26,x:0,y:0,z:0}); RIMS.slice(0,6).forEach(([,c],i)=>{const r=M.rim.clone();r.color.setHex(c);r.metalness=.55;for(const [x,ry] of [[-W/2+.2,0],[W/2-.2,Math.PI]]){const g=new THREE.Group();g.position.set(x,2.9+(i%2)*1.2,-6+i*2.2);g.rotation.y=ry;g.add(new THREE.Mesh(w.rim,r),new THREE.Mesh(w.tyre,M.tyre));s.add(g);}}); }
   b.box(-8.4,.75,-9.4,3.2,1.5,.9,0xd3222a).box(-8.4,1.55,-9.4,3.3,.1,1,IRON); for(let i=0;i<4;i++)b.box(-8.4,.28+i*.34,-8.94,3,.04,.03,0x8b1419).box(-8.4,.42+i*.34,-8.93,1,.05,.05,0xc3c8d0); for(const [x,z,n] of [[8.6,-9,4],[9.6,-8.4,3],[7.7,-9.4,2]])for(let i=0;i<n;i++)b.add(G.cyl,x,.16+i*.3,z,.9,.28,.9,0x1a1c22,i).add(G.cyl,x,.16+i*.3,z,.5,.29,.5,0x565c6b,i);
-  const man=new THREE.Group(); { const q=new Builder(),P=0x3b4b7a; for(const x of [-.13,.13])q.box(x,.42,0,.17,.8,.2,P).box(x,.07,.05,.18,.14,.32,0x23252c); q.box(0,1.14,0,.52,.7,.32,P).box(0,1.3,.165,.3,.2,.02,0xf2b32c).box(-.33,1.12,0,.14,.6,.18,P).box(.4,1.5,.06,.14,.6,.18,P,0,0,-.5).box(.55,1.8,.08,.12,.14,.12,0xe8b796).box(.62,2.0,.08,.06,.5,.06,0xc3c8d0,0,0,-.15).add(G.ball,0,1.71,0,.32,.36,.32,0xe8b796).add(G.ball,0,1.8,-.01,.36,.26,.36,ORANGE).box(0,1.79,.2,.28,.04,.2,ORANGE).box(0,1.63,.15,.16,.05,.04,0x6b4a2f); man.add(q.mesh(vc)); man.position.set(-6.1,0,-3.4); man.rotation.y=1.0; s.add(man); }
+  const man=new THREE.Group(); { const q=new Builder(),P=0x3b4b7a; stamp(q,q,{outfit:'shirt',cap:'tuqueB',coat:P,hat:ORANGE,skin:0xe0ab88,fem:false,beard:true,hairC:0x4a3020,pants:P,shoe:0x3a2a1f,arms:[[-.05,.08,-.3,0],[-2.45,.10,-.5,0]]}); q.box(.34,2.06,.16,.05,.42,.05,0xc3c8d0,0,.2,-.1); man.add(q.mesh(vc)); man.position.set(-6.1,0,-3.4); man.rotation.y=1.0; s.add(man); }
   s.add(b.mesh(vc),glow.mesh(new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),false,false)); const skids=makeDrift(s,calm); let car=null,spin=0; const bin=[], box=new THREE.Box3();
   return { scene:s, get car(){return car;}, show(id,d){ const {col,...t}=d; if(car){s.remove(car.g);bin.push([car,2]);} car=makeCar(id,col,t); car.top=box.setFromObject(car.g.children[0]).max.y; car.g.position.y=.14; s.add(car.g); skids.color(t.smoke); }, clear(){ if(car){s.remove(car.g);car.dispose();car=null;} skids.puffs.length=0; },
     tick(dt,t,burn){ for(const b of bin)b[1]--; while(bin.length&&bin[0][1]<0)bin.shift()[0].dispose(); car?.tick?.(t); if(car?.beacon)car.beacon.rotation.y=t*4; man.rotation.z=Math.sin(t*2)*.03; if(car){ const r=car.wheels.slice(-2); if(burn){spin+=dt*26;r.forEach(w=>w.w.rotation.x=spin);} skids.tick(dt,{x:0,z:0,h:0,vx:0,vz:-7,off:false,rear:r.map(w=>[w.p.position.x,w.p.position.z-.3])},burn?.24:0,true); } } }; }

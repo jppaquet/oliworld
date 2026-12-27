@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Builder, rng, canvasTex, SUN } from './build.js';
 import { discoUniforms, ledMat, makeBall } from './disco.js';
 import { H, homeMat, field, solve, apply, backdrop } from './home.js';
+import { NIGHT } from './matter.js';
 import { kit, front, sofa, armchair, coffee, tv, stove, hearth, floorLamp, kitchen, island, pendant, chair, dining, chandelier, bed, nightstand, dresser, tub, vanity, toilet, towels, desk, deskChair, bookcase, entryBench, boots, curtains, blind, heater, plug, door, plant, stool } from './furniture.js';
 
 export const ROOM = {salon:'Salon',cuisine:'Cuisine',sam:'Salle à manger',chambre:'Chambre',sdb:'Salle de bain',bureau:'Bureau',entree:'Entrée',escalier:'Escalier',soussol:'Sous-sol'};
@@ -75,8 +76,8 @@ export { REAL };
 export function warmHome(renderer,cam,tones){ mats(); const s=new THREE.Scene(),g=new THREE.BoxGeometry(1,1,1),l=new THREE.DirectionalLight(0xffffff,1); l.castShadow=true; s.add(l,l.target,backdrop(8,8)); BALL??=makeBall(U,.23); s.add(BALL.g); for(const m of [SOLID,SOFT,GLASS,LED,flame(),homeMat(U,{plain:true,id:H.paper,mat:{map:art(1,0x888888)}})]){const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;s.add(q);} tones(false); const p=renderer.compileAsync(s,cam); tones(true); return p; }
 export function buildHouse(L,photos,outside){ mats();
   const scene=new THREE.Scene(), levels=plan(L), R=rng(+L.id.slice(3)+5), o=decor(L), seed=+L.id.slice(3), keepers=new Set([SOLID,SOFT,GLASS,LED]);
-  const W0=levels[0].W,D=levels[0].D,iBase=levels.length-1,hasUp=levels.some(l=>l.up),sunL=DOWN.clone().applyAxisAngle(UP,-(L.lotRef?.ry||0)),SUNP=9; scene.background=new THREE.Color(.80,.87,.97);
-  const sun=new THREE.DirectionalLight(0xffdcb0,SUNP); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.02; sun.shadow.autoUpdate=false; scene.add(sun,sun.target);
+  const W0=levels[0].W,D=levels[0].D,iBase=levels.length-1,hasUp=levels.some(l=>l.up),sunL=DOWN.clone().applyAxisAngle(UP,-(L.lotRef?.ry||0)),day=1-NIGHT.value,SUNP=9*day+.35*(1-day); scene.background=new THREE.Color(.02,.03,.07).lerp(new THREE.Color(.80,.87,.97),day);
+  const sun=new THREE.DirectionalLight(day<.5?0x9db8ff:0xffdcb0,SUNP); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.02; sun.shadow.autoUpdate=false; scene.add(sun,sun.target);
   const aim=l=>{ const r=Math.hypot(l.W,l.D)/2+.6; sun.target.position.set(l.W/2,1.2,l.D/2); sun.position.copy(sun.target.position).addScaledVector(sunL,30); Object.assign(sun.shadow.camera,{left:-r,right:r,top:r*.62,bottom:-r*.62,near:30-r-4,far:30+r+4}); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.needsUpdate=true; };
   let ball=null; const fires=[];
   const out=levels.map((l,li)=>{
@@ -126,7 +127,7 @@ export function buildHouse(L,photos,outside){ mats();
     const pothos=(x,y,z,Q)=>{ b.lathe(x,y,z,[[0,0],[.045,0],[.062,.10],[.066,.105],[.058,.105],[.05,.09],[0,.085]],0xf0ece2,H.china,{n:18}); for(let i=0;i<9;i++){ const a=i*2.4,q=.05+Q()*.07,l=.10+Q()*.34,px=x+Math.sin(a)*q,pz=z+Math.max(-.03,Math.cos(a)*q+.03),pts=[[x,y+.10,z],[x+Math.sin(a)*q*.7,y+.15,z+(pz-z)*.7],[px,y+.06,pz+.02],[px*1.0,y+.06-l,pz+.02]]; s.tube(pts,.003,0x4c7a3f,H.leaf,{n:4,no:1}); for(let k=0;k<4+l*14;k++){ const t=k/(4+l*14),yy=y+.13-t*(l+.07),sx=(k%2?1:-1)*.022; s.rb(px+sx-(1-t)*(px-x)*.4,yy,pz+.02-(1-t)*(pz-z)*.4,.042,.050,.004,[0x5f9a4a,0x4c8a42,0x78ab58][k%3],H.leaf,{r:.018,rz:sx*22,ry:Q()*1.2-.6,no:1}); } } };
     if(l.base) basement(); else storey();
     const A=b.mesh(SOLID),B=s.mesh(SOFT),G1=gl.mesh(GLASS,false,false); B.userData.soft=G1.userData.soft=true; G1.renderOrder=5; g.add(A,B,G1);
-    return {group:g,col,frames,acts,zones,l,q:solve(rooms,doors,Ht,sunL),f:field([...b.occ,...s.occ],l.W,Ht,l.D)};
+    return {group:g,col,frames,acts,zones,l,q:solve(rooms,doors,Ht,sunL,.012+.988*day),f:field([...b.occ,...s.occ],l.W,Ht,l.D)};
 
     function basement(){ const W=l.W,wd=0x8f5f36,cx=W/2,cz=D/2,win=c=>({c,w:1,h:.4,sill:1.74,r:0}), H0=H, B=(x,y,z,sx,sy,sz,c,m,q)=>b.rb(x,y,z,sx,sy,sz,c,m,q), cyl=(x,y,z,q,h,c,m,rx=0)=>b.cyl(x,y,z,q,h,c,m,{rx,n:q<.06?10:q<.25?16:28}); const Hb=2.4;
       rooms.push({x0:0,x1:W,z0:0,z1:D,wall:0xeee8dc,side:0,floor:0x9a72c0,H:Hb,lamps:[],wins:[]});

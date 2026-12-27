@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { model } from './faune.js';
 import { rng } from './build.js';
 import { buildPlace, homeMat, H } from './lieu.js';
 import { homeMats } from './interior.js';
@@ -6,7 +7,8 @@ import { plant } from './furniture.js';
 import { beast, PETS } from './betes.js';
 import { stamp } from './gens.js';
 /* L'intérieur de l'animalerie Pattes et plumes: chiots dans leur enclos, chats sur leurs arbres, volière, aquariums. */
-let FUR=null; export const furIn=()=>FUR??=homeMat(homeMats().U,{id:H.linen});
+let FUR=null; export const models=()=>Promise.all(['labrador','husky','beagle','bernois','chat'].map(n=>model(n).catch(()=>{})));
+export const furIn=()=>{ if(!FUR){const fait=()=>homeMat(homeMats().U,{id:H.linen});FUR=fait();FUR.userData.fait=fait;} return FUR; };
 const W=14,D=11,HT=3.2, TEAL=0x2f7f7a, CORAL=0xe0643f, OAK=0xb98a56, CREAM=0xf3ecdd, NAVY=0x14264a;
 export function build({lot,outside,owned=[],calm}){
   return buildPlace({W,D,Ht:HT,lot,outside,label:'Animalerie Pattes et plumes',start:{x:11,z:D-1.3,yaw:.35},ceil:0xf6f3ec,rooms:[{x0:0,x1:W,z0:0,z1:D,label:'Animalerie Pattes et plumes',wall:0xe9efe6,accent:0x9cc4bd,side:1,mat:H.board,color:0xd9b98c}],

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng } from './build.js';
-import { HAZE, NOISE, SKYLIGHT, SOFTFOG } from './matter.js';
+import { HAZE, NOISE, SKYLIGHT, SOFTFOG, nightly } from './matter.js';
 /* Arbres et montagnes. De près: épinettes à vraies branches, érables et bouleaux nus. De loin: une image du même arbre, photographiée au démarrage, toujours tournée vers la caméra. */
 
 /* ---------- l'image des rameaux: 4 cases de 512 ---------- */
@@ -53,7 +53,7 @@ const COVER='{ vec2 a=dFdx(vMapUv)*TEX,b=dFdy(vMapUv)*TEX; diffuseColor.a*=1.+ma
 function make(renderer){ if(kit)return kit; const tex=atlas(),mat=new THREE.MeshStandardMaterial({map:tex,vertexColors:true,alphaTest:.42,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.92,envMapIntensity:.85});
   mat.onBeforeCompile=s=>{ s.uniforms.wind=wind; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float wind;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n { float w=sin(wind*1.1+instanceMatrix[3].x*.7+instanceMatrix[3].z*.5)+.4*sin(wind*2.7+position.y*9.+instanceMatrix[3].x); transformed.xz+=vec2(.006,.004)*w*position.y*position.y; }\n#endif');
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec2 mu=vMapUv; if(!gl_FrontFacing&&mu.y>.5&&mu.x<.5)mu.x+=.5; diffuseColor*=texture2D(map,mu);\n${COVER.replaceAll('TEX','1024.').replace('BOOST','(vMapUv.y>.5?.34:.26)')}`)
-      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n if(!gl_FrontFacing) normal=normalize(-normal*.35+vec3(0.,0.,.0)+normalize(vNormal)*.0-(viewMatrix*vec4(0.,.6,0.,0.)).xyz);'); }; mat.customProgramCacheKey=()=>'arbre';
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n if(!gl_FrontFacing) normal=normalize(-normal*.35+vec3(0.,0.,.0)+normalize(vNormal)*.0-(viewMatrix*vec4(0.,.6,0.,0.)).xyz);'); }; mat.customProgramCacheKey=()=>'arbre'; nightly(mat);
   const geos=[spruceGeo(3,.205,116),spruceGeo(8,.165,118),spruceGeo(21,.235,112),bareGeo(5,0),bareGeo(14,0),bareGeo(33,0),bareGeo(6,1),bareGeo(17,1)];
   // photo de chaque arbre, de côté: couleur, puis orientation
   const N=geos.length,S=256,W=4,H=2,rt=()=>{const t=new THREE.WebGLRenderTarget(S*W,S*H,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,samples:4});t.texture.anisotropy=4;return t;},col=rt(),nor=rt(),cam=new THREE.OrthographicCamera(-.55,.55,1.05,-.05,.01,10),sc=new THREE.Scene(); cam.position.set(0,0,3);
@@ -65,7 +65,7 @@ function make(renderer){ if(kit)return kit; const tex=atlas(),mat=new THREE.Mesh
   far.onBeforeCompile=s=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aTree;attribute vec3 aLook;varying float vTint;').replace('#include <uv_vertex>',`vMapUv=(vec2(mod(aLook.x,${W}.),floor(aLook.x/${W}.+.01))+vec2(aLook.z>0.?uv.x:1.-uv.x,uv.y))/vec2(${W}.,${H}.);vNormalMapUv=vMapUv;vTint=aLook.y;`)
       .replace('#include <beginnormal_vertex>','vec2 tc=cameraPosition.xz-aTree.xz; tc/=max(length(tc),1e-3); vec3 objectNormal=vec3(tc.x,0.,tc.y);').replace('#include <begin_vertex>','vec3 transformed=aTree.xyz+(vec3(tc.y,0.,-tc.x)*position.x+vec3(0.,position.y,0.))*aTree.w;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTint;').replace('#include <map_fragment>',`diffuseColor=texture2D(map,vMapUv);diffuseColor.rgb*=vTint;\n${COVER.replaceAll('TEX','vec2(1024.,512.)').replace('BOOST','.16')}`); }; far.customProgramCacheKey=()=>'arbreLoin';
-  return kit={geos,mat,far,N}; }
+  nightly(far); return kit={geos,mat,far,N}; }
 
 /* ---------- la forêt ----------
    trees: [{k: modèle 0 à 7, x, y, z, s: hauteur en m, r: rotation, t: teinte}]. update(x,z) range chaque arbre de près ou de loin. */
@@ -78,12 +78,12 @@ export function forest(scene,renderer,trees,{near=90,far=640,cast=true,soft=fals
       nearM.forEach((m,i)=>{m.count=n[i];m.visible=n[i]>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}); g.instanceCount=k; loin.visible=k>0; aT.clearUpdateRanges(); aT.addUpdateRange(0,k*4); aL.clearUpdateRanges(); aL.addUpdateRange(0,k*3); aT.needsUpdate=aL.needsUpdate=true; }, show(v){ for(const m of nearM)m.visible=v&&m.count>0; loin.visible=v; }, count:()=>[nearM.reduce((a,m)=>a+m.count,0),g.instanceCount] }; return F; }
 
 /* ---------- montagnes ---------- un anneau de relief boisé autour du village, déjà voilé par la distance; gap(x,z) = coin laissé libre pour la montagne de ski */
-export function mountains(scene,cx,cz,gap){ const NA=360,NR=30,p=[],ix=[],hh=(i,j)=>{let t=Math.imul(i*374761393+j*668265263^i<<7,1274126177);return ((t^t>>>13)>>>0)/4294967296;}, vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return (hh(i,j)*(1-u)+hh(i+1,j)*u)*(1-v)+(hh(i,j+1)*(1-u)+hh(i+1,j+1)*u)*v;};
-  const ridge=(x,z)=>{ let h=0,a=1,f=1/420,w=1; for(let o=0;o<6;o++){ const v=vn(x*f+o*17,z*f+o*31),n=o<2?v*v*(3-2*v):1-Math.abs(v*2-1); h+=n*a*w; w=Math.min(1,.35+n); a*=o<2?.46:.36; f*=2.07; } return h; };
-  for(let j=0;j<=NR;j++){ const t=j/NR; for(let i=0;i<NA;i++){ const a=i/NA*Math.PI*2,ex=700+t**1.25*1250,ez=590+t**1.25*1250,x=cx+Math.sin(a)*ex,z=cz+Math.cos(a)*ez,rise=Math.min(1,t*1.55),lift=rise*rise*(3-2*rise); p.push(x,-3+gap(x,z)*lift*(34+ridge(x,z)*150*(.45+.55*vn(x/900+4,z/900+9))+t*42),z); } }
+export function mountains(scene,cx,cz,height){ const NA=360,NR=30,p=[],ix=[];
+  for(let j=0;j<=NR;j++){ const t=j/NR; for(let i=0;i<NA;i++){ const a=i/NA*Math.PI*2,ex=700+t**1.25*1250,ez=590+t**1.25*1250,x=cx+Math.sin(a)*ex,z=cz+Math.cos(a)*ez; p.push(x,height(x,z),z); } }
   for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){ const a=j*NA+i,b=j*NA+(i+1)%NA,c=a+NA,d=b+NA; ix.push(a,b,c,b,d,c); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(ix); g.computeVertexNormals(); const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,fog:false,envMapIntensity:.9});
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(ix); g.computeVertexNormals(); const o=new THREE.Mesh(g,hillMat()); o.frustumCulled=false; o.userData.soft=1; o.renderOrder=-5; scene.add(o); return o; }
+let hills=null; export function hillMat(){ if(hills)return hills; const m=hills=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,fog:false,envMapIntensity:.9});
   m.onBeforeCompile=s=>{ s.uniforms.haze={value:HAZE}; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vG;').replace('#include <begin_vertex>','#include <begin_vertex>\n vP=position; vG=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 haze;varying vec3 vP;varying vec3 vG;\n'+NOISE).replace('#include <color_fragment>',`float st=1.-vG.y,big=fbm(vP.xz*.011),mid=fbm(vP.xz*.05+vP.y*.03),fin=vnoise(vP.xz*.34)*.6+vnoise(vP.xz*.9)*.4; float wood=smoothstep(.26,.42,big*.7+mid*.42-vP.y*.0005-.03),dark=smoothstep(.40,.62,fbm(vP.xz*.021+40.)*.75+mid*.3); vec3 snow=vec3(.80,.83,.88),bois=mix(vec3(.30,.285,.29),vec3(.065,.085,.078),dark); diffuseColor.rgb=mix(snow,bois*(.55+.9*fin),wood*(.72+.28*fin)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.215,.23)*(.7+.6*fin),smoothstep(.42,.62,st)*.7);`)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 haze;varying vec3 vP;varying vec3 vG;\n'+NOISE).replace('#include <color_fragment>',`float st=1.-vG.y,big=fbm(vP.xz*.011),mid=fbm(vP.xz*.05+vP.y*.03),fin=vnoise(vP.xz*.34)*.6+vnoise(vP.xz*.9)*.4; float wood=smoothstep(.26,.42,big*.7+mid*.42-vP.y*.0005-.03),dark=smoothstep(.40,.62,fbm(vP.xz*.021+40.)*.75+mid*.3); vec3 snow=vec3(.80,.83,.88),bois=mix(vec3(.30,.285,.29),vec3(.065,.085,.078),dark); diffuseColor.rgb=mix(snow,bois*(.55+.9*fin),wood*(.72+.28*fin)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.215,.23)*(.7+.6*fin),smoothstep(.42,.62,st)*.7); diffuseColor.rgb=mix(vec3(.80,.83,.88),diffuseColor.rgb,smoothstep(3.,26.,vP.y+mid*10.-5.));`)
       .replace('#include <opaque_fragment>',`{ vec3 q=vP-cameraPosition; float d=length(q),k=1.-exp(-d*.00066); vec3 hz=haze*(1.+.55*pow(max(dot(q/d,normalize(${SKYLIGHT})),0.),6.)); outgoingLight=mix(outgoingLight,hz,clamp(k*(1.-.18*smoothstep(0.,220.,vP.y)),0.,.93)); }\n#include <opaque_fragment>`); };
-  const o=new THREE.Mesh(g,m); o.frustumCulled=false; o.userData.soft=1; o.renderOrder=-5; scene.add(o); return o; }
+  return m; }

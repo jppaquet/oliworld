@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { nightly } from './matter.js';
 import { bodyOf } from './bodies.js';
 import { materials, Soup } from './coach.js';
 /* Autos stationnées du village: mêmes carrosseries que les autos du jeu, allégées selon la distance, tout en instances. */
@@ -11,7 +12,7 @@ function merge(id,q){ const o=bodyOf(id,q),m=materials(),out={p:[],n:[],c:[]},pa
   const w=new Soup(),d=new Soup(),s=new Soup(),n=q<.2?10:20; for(const e of o.wheels){ const R=new THREE.Matrix4().makeRotationZ(-Math.PI/2); w.geo(new THREE.CylinderGeometry(e.r,e.r,e.w,n),true,R.clone().setPosition(e.x,e.y,e.z)); d.geo(new THREE.CylinderGeometry(e.r*.66,e.r*.66,.02,n),true,R.clone().setPosition(e.x+e.w/2+.004,e.y,e.z)); } const [y,z,W,L]=ROOF[id]; s.blob([0,y+.03,z],[W,.20,L],.55,false);
   put(out,w.build(),new THREE.Color(0x15161a)); put(out,d.build(),new THREE.Color(0xa9b0bd)); put(out,s.build(),new THREE.Color(0xf5f7ff));
   const geo=(a)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(a.n,3));if(a.c)g.setAttribute('color',new THREE.Float32BufferAttribute(a.c,3));return g;}; const far=q<.2; return [geo(weld(paint,far?.05:.012)),geo(weld(out,far?.085:.022))]; }
-export function buildParked(scene,list){ const mp=new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),mr=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),C=new THREE.Color(),V=new THREE.Vector3(),sets=[]; mp.shadowSide=mr.shadowSide=THREE.FrontSide;
+export function buildParked(scene,list){ const mp=nightly(new THREE.MeshLambertMaterial({side:THREE.DoubleSide})),mr=nightly(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})),C=new THREE.Color(),V=new THREE.Vector3(),sets=[]; mp.shadowSide=mr.shadowSide=THREE.FrontSide;
   const all=list.map((e,i)=>{ const q=e.m.elements,k=[0,1,0,2,1,0,2,3,0,1][i*7%10],[hw,hd]=SIZE[k],h=Math.atan2(q[8],q[10]),x=q[12],z=q[14]; return {...e,i,k,id:KINDS[k],x,z,h,gone:false,box:{x,z,hw,hd,c:Math.cos(h),s:Math.sin(h)}}; });
   KINDS.forEach((id,k)=>{ const cars=all.filter(e=>e.k===k); if(!cars.length)return; const mk=(gs,n,cast)=>gs.map((g,i)=>{const m=new THREE.InstancedMesh(g,i?mr:mp,n);m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;m.userData.step=1;m.count=0;m.setColorAt(0,C);scene.add(m);return m;}), low=merge(id,.14); sets.push({cars,max:Math.min(cars.length,6),lod:[mk(merge(id,.4),6,true),mk(low,cars.length,true),mk(low,cars.length,false)]}); });
   // de près: fine; jusqu'à 95 m: légère avec ombre; plus loin: légère sans ombre
@@ -20,4 +21,4 @@ export function buildParked(scene,list){ const mp=new THREE.MeshLambertMaterial(
     near(x,z,r=1.7){ let b=null,m=r; for(const c of api.around){ if(c.gone)continue; const q=c.box,dx=x-c.x,dz=z-c.z,d=Math.hypot(Math.max(0,Math.abs(dx*q.c-dz*q.s)-q.hw),Math.max(0,Math.abs(dx*q.s+dz*q.c)-q.hd)); if(d<m){m=d;b=c;} } return b&&{c:b,d:m}; },
     tick(x,z){ api.around.length=0; for(const s of sets){ const n=[0,0,0]; for(const c of s.cars){ if(c.gone)continue; const d=Math.hypot(c.x-x,c.z-z); if(d>340)continue; if(d<45)api.around.push(c); const k=d<34&&n[0]<s.max?0:d<95?1:2,t=s.lod[k],i=n[k]++; for(const m of t)m.setMatrixAt(i,c.m); t[0].setColorAt(i,C.setHex(c.c)); } s.lod.forEach((t,k)=>{for(const m of t){m.count=n[k];m.visible=n[k]>0;m.instanceMatrix.needsUpdate=true;} t[0].instanceColor.needsUpdate=true;}); } } }; return api; }
 // la neige du toit, posée sur une auto qu'on vient de voler: elle s'envole avec la vitesse
-let white=null; export function snowCap(id){ const [y,z,W,L]=ROOF[id],m=new THREE.Mesh(new Soup().blob([0,0,0],[W,.20,L],.55,false).build(),white??=new THREE.MeshLambertMaterial({color:0xf5f7ff,side:THREE.DoubleSide})); m.position.set(0,y+.03,z); m.castShadow=true; return m; }
+let white=null; export function snowCap(id){ const [y,z,W,L]=ROOF[id],m=new THREE.Mesh(new Soup().blob([0,0,0],[W,.20,L],.55,false).build(),white??=nightly(new THREE.MeshLambertMaterial({color:0xf5f7ff,side:THREE.DoubleSide}))); m.position.set(0,y+.03,z); m.castShadow=true; return m; }

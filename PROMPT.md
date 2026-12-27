@@ -464,6 +464,9 @@ Acheter ou choisir une auto la place à (5 ; 17), face à la rue, avec le joueur
 | Mode drift en auto; retour au sommet en ski | R | bouton |
 | En auto : revenir sur la rue | T | |
 | Triche : ajouter de l'argent | M, ou clic sur la barre d'argent | toucher la barre |
+| Avion : monter à bord, débarquer une fois arrêté | E | bouton |
+| Avion : gaz, ralentir; tourner; monter, descendre | W, S; A, D; Espace, Maj | pouce gauche; boutons « Monter » et « Descendre » |
+| Jour ou nuit | N | bouton |
 | Annonces; fiche; aide | L; F; H | boutons |
 
 - En ski : W fonce, A et D tournent, S freine. Sur tactile : pouce vers le haut, de côté, vers le bas, et un bouton « Sauter ».
@@ -536,7 +539,7 @@ Teste chaque étape dans un vrai navigateur, sans fenêtre visible, avec capture
 16. Écoles, garderies, parcs et leurs modules, avec les enfants.
 17. Saut et escalade, glissades, balançoires et trampolines.
 18. Mouvement réduit, accessibilité, téléphone et tablette, performance, README, vérification complète.
-19. Mise en ligne, si on te la demande (section 30).
+19. Mise en ligne, si on te la demande (section 32).
 
 ## 20. Critères d'acceptation
 
@@ -835,7 +838,10 @@ Embarquer sur la glace, c'est entrer dans le match : on remplace un joueur de l'
 - **Boule de neige :** à pied, clic ou B; 22 m/s, trajectoire en cloche, un petit point au centre pour viser. Elle éclate sur le sol, les murs, les arbres et les gens. Par-dessus la bande, elle peut atteindre les joueurs de hockey; à l'université, les étudiants; dans les cours et les parcs, les enfants.
 - **Réaction :** une bulle au-dessus de la tête (« Ayoye ! », « Bien visé ! », « Ma tuque ! »), de la neige collée au manteau pendant une vingtaine de secondes, puis une ou deux boules en retour si on est à moins de 24 m et pas monté à plus de 1,5 m. Se faire toucher éclabousse l'écran de blanc pendant une seconde. Une boule qui tombe tout près : « Manqué ! ».
 - **Enfants :** ils rient (« Ha ha ha ! », « Encore ! », « Bataille ! ») et ne ripostent pas. Ceux qui courent s'arrêtent une seconde, les bras en l'air.
-- Dessine tous les passants avec quelques maillages instanciés : tête, tuque, manteau, bras et jambes.
+- **Modelé :** de vrais personnages, pas des boîtes ni des boudins. Visage avec paupières, nez, lèvres et oreilles, trois têtes (homme, femme, enfant), plusieurs peaux, coiffures, barbes et lunettes. Vêtements d'hiver avec plis, coutures, capuchons, boutons et foulards; mains à cinq doigts, gants et bottes lacées. Une expression aimable au repos.
+- Les mêmes personnages servent partout : passants, élèves avec sac à dos, enfants, joueurs et gardiens de hockey avec leur équipement, partisans, skieurs, commis et clients de l'épicerie, vendeur, garagiste, conducteur visible au volant et baigneurs des spas.
+- **Mouvement :** genoux et coudes qui plient, pas qui suit la vitesse, tête qui se tourne vers ce qui se passe. Le bas du manteau s'ouvre avec les jambes, sans que la cuisse le traverse.
+- Dessine-les en pièces instanciées, avec trois niveaux de détail selon la distance. Vise environ 11 000 triangles par personne à quelques mètres et le détail complet seulement de tout près.
 
 ## 28. Sauter et grimper
 
@@ -913,7 +919,22 @@ Ce sont de vraies formes solides, à l'échelle du joueur.
 - Taille : 64 à 76 % de celle d'un adulte, 52 à 60 % à la garderie. Manteaux et tuques variés, mêmes maillages instanciés que les passants, dessinés à moins de 210 m du joueur.
 - Un enfant qui court s'arrête et lève les bras quand le joueur arrive à 1,2 m. L'adulte se tourne vers lui à 7 m.
 
-## 30. Mise en ligne
+## 30. Aéroport, avions et Port-Aurore
+
+- **Aéroport de Saint-Flocon**, à l'ouest du village, au bout du chemin de l'Aéroport : piste de 900 m éclairée, voie de circulation, tablier, aérogare vitrée sous un toit en vague, tour de contrôle, hangars, stationnement. Un bouton des annonces y conduit.
+- **Trois avions inventés**, compagnie fictive « Air Flocon », sans vraie marque : Harfang (hélice, 4 places), Outarde (deux hélices), Boréal 500 (réaction). E à côté d'un avion : il est placé au bout de la piste, face à l'autre ville.
+- **Pilotage indulgent.** L'avion se remet à plat tout seul, plane sans gaz en perdant de la hauteur et arrondit près du sol. On ne s'écrase que contre une montagne, un immeuble ou un arbre; un écrasement ou un plongeon ramène à l'aéroport le plus proche, avion réparé. Au bord du monde, l'avion fait demi-tour.
+- À l'écran : altitude, gaz, vitesse, flèche et distance vers l'autre ville, un conseil à la fois pour l'approche.
+- **Port-Aurore**, au bord de la mer, à environ 5 km : son propre aéroport, tours, quartiers de brique et de pierre, commerces, place avec patinoire et sapin illuminé, hôtel-château, grande roue qui tourne, port avec navires et grues, phare. On y marche et on y conduit; l'auto attend au stationnement de l'aéroport. Charge cette ville seulement à l'embarquement.
+- Un trajet complet dure environ une minute. Une partie reprise à Port-Aurore y redémarre.
+
+## 31. Jour et nuit
+
+- N, ou un bouton : la nuit tombe en quelques secondes en passant par un coucher de soleil, et le choix est retenu.
+- La nuit : lune, étoiles, aurores boréales au nord, fenêtres allumées, lampadaires, vitrines, bords de piste, phares et feux arrière. À l'intérieur des maisons, il fait nuit dehors et les lampes éclairent les pièces.
+- Le jour ne doit rien coûter de plus : pas une lampe calculée quand il fait clair. La nuit, évite une vraie lumière 3D par lampadaire : peins toutes les flaques de lumière dans une image vue du dessus que les matières relisent.
+
+## 32. Mise en ligne
 
 Facultatif : il faut un dépôt GitHub et un compte Azure. Ne crée aucune ressource et ne rends rien public sans l'accord de la personne.
 

@@ -13,7 +13,10 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
 - `js/hockey.js` : règles et joueurs du match, sans affichage (peut se simuler avec Node). `js/rink.js` : patinoire du chemin des Épinettes, patinoire du parc et mise en scène du match (équipes inventées).
 - `js/physics.js` : masses, chocs, frottement et rebonds. Poteaux, arrêts, clôtures, bacs, bornes-fontaines et autos stationnées réagissent aux collisions; les carrosseries se bossellent.
 - `js/betes.js` : modèles des animaux. `js/ferme.js` : Ferme des Flocons, rang du Verger, et façade de l'animalerie. `js/animalerie.js` : intérieur de l'animalerie Pattes et plumes, rue Principale. `js/compagnon.js` : animaux adoptés, qui suivent à pied, en auto et dans les maisons.
-- `js/lieu.js` : base commune des lieux où on entre à pied. `js/gens.js` : nouveaux personnages, en cours (pour l'instant la commis de l'animalerie).
+- `js/faune.js`, `modeles/` : chiens, chats, chevaux, moutons et cochons sculptés, avec squelette et fourrure (fichiers binaires faits maison). Les vaches, les poules et les oiseaux restent dans `js/betes.js`.
+- `js/relief.js` : relief de toute la région en une seule formule (montagnes, vallée, mer) et emplacement des deux aéroports. `js/aeroport.js` : aéroports de Saint-Flocon et de Port-Aurore. `js/avions.js` : trois avions inventés (Harfang, Outarde, Boréal 500). `js/vol.js` : pilotage. `js/aurore.js` : la ville de Port-Aurore, chargée seulement quand on monte dans un avion.
+- `js/nuit.js` : jour et nuit. Lune, étoiles, aurores, lampadaires, fenêtres et phares. Une seule image vue du dessus porte toute la lumière des lampadaires.
+- `js/lieu.js` : base commune des lieux où on entre à pied. `js/gens.js`, `modeles/gens.bin` : tous les personnages, sculptés en pièces (têtes, cheveux, tuques, manteaux, bottes, équipement de hockey et de ski) et animés : passants, élèves, enfants, joueurs, skieurs, commis, conducteur, baigneurs. Trois niveaux de détail selon la distance.
 - `js/walkers.js` : passants et boules de neige.
 - `js/climb.js` : saut, escalade et surfaces où l'on peut se tenir. `js/kids.js` : écoles, garderies, parcs et modules de jeu.
 - `js/campus.js` : Université BOBINE, rue des Érables (établissement inventé).

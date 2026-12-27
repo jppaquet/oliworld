@@ -20,7 +20,7 @@ export function makeSurface(){
   const each=(x,z,f)=>{ const i=Math.floor((x-ox)/CELL),j=Math.floor((z-oz)/CELL); if(i<0||j<0||i>=N||j>=N)return; for(const k of cells[j*N+i]){ const ax=T[k],az=T[k+1],bx=T[k+2],bz=T[k+3],cx=T[k+4],cz=T[k+5],p=(bx-ax)*(z-az)-(bz-az)*(x-ax),q=(cx-bx)*(z-bz)-(cz-bz)*(x-bx),r=(ax-cx)*(z-cz)-(az-cz)*(x-cx); if((p<-1e-6||q<-1e-6||r<-1e-6)&&(p>1e-6||q>1e-6||r>1e-6))continue; f(T[k+6]*x+T[k+7]*z+T[k+8],T[k+9],k); } };
   const ring=(r,n,o=0)=>Array.from({length:n},(_,i)=>[Math.sin(i/n*6.2832+o)*r,Math.cos(i/n*6.2832+o)*r]), FEET=[[0,0],...ring(.16,4,.4)], BODY=[[0,0],...ring(.12,4),...ring(.25,8,.2)], SLIM=[[0,0],...ring(.12,5)];
   const api={ stale:true, get size(){return T.length/10;},
-    fix(root){ still=list(root); }, // ce qui ne bouge pas
+    fix(root){ still=list(root); }, more(l){ still.push(...l); api.stale=true; }, // ce qui ne bouge pas
     sync(x,z,extra=[],visibleOnly=true){ if(!api.stale&&at&&Math.hypot(x-at[0],z-at[1])<4.5)return false; api.stale=false; at=[x,z]; ox=x-R; oz=z-R; T=[]; for(const c of cells)c.length=0;
       for(const o of [...still,...extra.flatMap(list)]){ if(visibleOnly&&!shows(o))continue; if(o.isInstancedMesh){ for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.premultiply(o.matrixWorld);if(close(o.geometry,M))mesh(o.geometry,M);} continue; } if(o.parent&&o.matrixAutoUpdate)o.updateWorldMatrix(true,false); if(close(o.geometry,o.matrixWorld))mesh(o.geometry,o.matrixWorld); } return true; },
     covers:(x,z)=>x>ox+.5&&z>oz+.5&&x<ox+2*R-.5&&z<oz+2*R-.5,

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Builder, G, rng } from './build.js';
-import { townMat, NOISE, GLINT, uni as matUni } from './matter.js';
+import { townMat, NOISE, GLINT, uni as matUni, nightly } from './matter.js';
 /* La neige au sol. Une carte des hauteurs couvre tout le village: un octet par carré de 32 cm, 0 = gratté jusqu'au sol, 255 = 1,5 m.
    La même carte sert à trois choses: le relief autour du joueur, la couleur des rues au loin, et la charrue, qui déplace vraiment la neige. */
 export const RES=.32; const TOP=1.5, U=255/TOP, FILM=2; // FILM: trop mince pour se voir en relief, mais le sol reste blanc
@@ -61,7 +61,7 @@ vec3 snowTint(vec2 p,float dirt,float sh){ float n=fbm(p*1.7),m=fbm(p*.21+3.); v
   float cov=up*smoothstep(.013,.036,sh+(fine-.5)*.024-(mid==24?0.:.004)); diffuseColor.rgb=mix(diffuseColor.rgb,snowTint(vWp.xz,mid==13?0.:max(mk.r,.18),sh),cov); mrou=mix(mrou,.82,cov); vec3 sr=texture(tRel,vec3(vWp.xz*.42,11.)).rgb; mnx=mix(mnx,vec2(sr.x*2.-1.,sr.y*2.-1.)*.9,cov); mcov=cov; diffuseColor.rgb*=1.-.35*mk.g; }`).replace('float ao=vMat.z>0.?vMat.z/255.:1.;','float ao=1.-.5*markAt(vWp.xz).g;'); }});
   const hook=(mat,vert,frag,normal)=>{ mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,uni,matUni); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+GLSL+'varying vec3 vSn;').replace('#include <begin_vertex>',vert).replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+SOIL).replace('#include <color_fragment>','#include <color_fragment>\n float srou=.8;\n'+frag).replace('#include <roughnessmap_fragment>','float roughnessFactor=srou;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+normal)
-       .replace('#include <aomap_fragment>','{ float ao=1.-.55*markAt(vSn.xz).g; reflectedLight.indirectDiffuse*=ao; reflectedLight.directSpecular+=glint(vSn,vSn-cameraPosition)*reflectedLight.directDiffuse*2.6; }'); }; mat.customProgramCacheKey=()=>'sol'+(vert.length+frag.length); return mat; };
+       .replace('#include <aomap_fragment>','{ float ao=1.-.55*markAt(vSn.xz).g; reflectedLight.indirectDiffuse*=ao; reflectedLight.directSpecular+=glint(vSn,vSn-cameraPosition)*reflectedLight.directDiffuse*2.6; }'); }; mat.customProgramCacheKey=()=>'sol'+(vert.length+frag.length); return nightly(mat); };
   // grain de la neige à deux échelles, effacé au loin; g = pente du relief
   const GRAIN=`{ float dc=distance(vSn,cameraPosition); vec3 a=texture(tRel,vec3(vSn.xz*.45,11.)).rgb,b=texture(tRel,vec3(vSn.zx*.083+.37,11.)).rgb; vec2 d=(a.xy*2.-1.)*1.05*exp(-dc*.022)+(b.xy*2.-1.)*.75*exp(-dc*.006); normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x+d.x,1.,-g.y+d.y)),0.)).xyz); }`;
   // terrain: gazon gelé là où la pelle a gratté

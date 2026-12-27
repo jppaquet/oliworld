@@ -1,31 +1,15 @@
 import * as THREE from 'three';
 import { Builder, G, rng, canvasTex } from './build.js';
-import { MAT, townMat } from './matter.js';
+import { people } from './gens.js';
+export { people };
 /* Les passants marchent au bord des rues, autour du joueur seulement. Une boule de neige les fait réagir, et ils répliquent.
    Les boules de neige volent en cloche et éclatent sur ce qu'elles touchent. */
 const COUNT=30, COATS=[0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0x8c2459,0xe07a3f,0x5a4a8a,0xf1ede4,0x2f6f8f,0x7a3b32], HATS=[0xffffff,0xf2c84b,0xd92f27,0x7fc4e8,0x14264a,0x3f7f6a,0xe8a0b4], SKIN=[0xe8b796,0xc98f6b,0x8d5a3c,0xf0c9ab];
 const KID=['Ha ha ha !','Encore !','Raté… ah non !','Bataille !','Moi aussi j’en veux !'];
 const HIT=['Hé !','Ayoye !','Bien visé !','Ha ha ha !','Ma tuque !','C’est la guerre !'], BACK=['Attrape ça !','À mon tour !','Tiens, toi !'], MISS=['Manqué !','Trop court !','Essaie encore !'], HI=['Bonjour !','Allô !','Belle journée !','Fait frette, hein ?'];
 
-/* Petite foule dessinée en instances. draw(liste): {px,pz,y,a,sw,up,tilt,sit,scale,coat,hat,skin} */
-export function people(scene,COUNT){
-  const mat=townMat({id:MAT.cloth}), geo=f=>{const b=new Builder();f(b);return b.mesh(mat).geometry;}, W=0xffffff;
-  // pièces tournées: profil [rayon, hauteur], aplati en profondeur
-  const turn=(p,n=14,k=1)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(...q)),n).scale(1,1,k).toNonIndexed(), puffy=[[.02,.74],[.235,.74],[.265,.80],[.262,.90],[.285,.93],[.268,1.02],[.285,1.06],[.262,1.15],[.285,1.19],[.262,1.29],[.272,1.33],[.225,1.42],[.13,1.485],[.02,1.49]], limb=(r0,r1,l)=>turn([[.01,.03],[r0*.8,.02],[r0,-.05],[(r0+r1)/2,-l/2],[r1,-l+.04],[r1*.8,-l],[.01,-l-.01]],10);
-  const TORSO=turn(puffy,16,.70),SCARF=new THREE.TorusGeometry(.125,.058,8,14).rotateX(Math.PI/2).scale(1,1.15,1).toNonIndexed(),TUQUE=turn([[.163,1.775],[.186,1.785],[.188,1.835],[.170,1.85],[.166,1.90],[.13,1.97],[.05,2.015],[.01,2.02]],14),LEG=limb(.115,.082,.72),ARM=limb(.088,.066,.52),BOOT=new THREE.CapsuleGeometry(.075,.15,4,8).rotateX(Math.PI/2).toNonIndexed();
-  const inst=(g,n=COUNT)=>{const m=new THREE.InstancedMesh(g,mat,n);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.setColorAt(0,new THREE.Color());scene.add(m);return m;};
-  const parts={ coat:inst(geo(b=>b.add(TORSO,0,0,0,1,1,1,W).box(0,1.1,.187,.022,.62,.02,0x9a9a9a).add(G.sphere,0,1.42,-.10,.34,.17,.17,0xe0e0e0))), hat:inst(geo(b=>b.add(TUQUE,0,0,0,1,1,1,W).add(G.sphere,0,2.045,0,.105,.10,.105,0xf4f4f4).add(SCARF,0,1.50,0,1,1,.95,W).box(.09,1.33,.185,.095,.30,.035,W,0,-.08))),
-    skin:inst(geo(b=>b.as(MAT.vinyl).as(MAT.paint).add(G.sphere,0,1.715,0,.29,.345,.32,W).add(G.sphere,0,1.70,.162,.05,.065,.06,W).add(G.sphere,-.142,1.71,0,.04,.08,.06,W).add(G.sphere,.142,1.71,0,.04,.08,.06,W))), eyes:inst(geo(b=>{b.as(MAT.paint);for(const x of [-.058,.058])b.add(G.sphere,x,1.74,.142,.026,.03,.02,0x23262f).box(x,1.778,.146,.05,.010,.014,0x4a3a2c);b.box(0,1.632,.143,.065,.012,.014,0x8a4a40);})),
-    leg:inst(geo(b=>b.add(LEG,0,0,0,1,1,1,0x2c3446).as(MAT.rubber).add(BOOT,0,-.75,.045,1.05,1,1,0x1c1d21).add(G.pipe,0,-.67,0,.19,.16,.19,0x24262b)),COUNT*2), arm:inst(geo(b=>b.add(ARM,0,0,0,1,1,1,W).add(G.sphere,0,-.585,0,.125,.16,.135,0x3a3a3f)),COUNT*2) };
-  const M=new THREE.Matrix4(),B=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(0,0,0,'YXZ'),P=new THREE.Vector3(),S=new THREE.Vector3(1,1,1),ONE=new THREE.Vector3(1,1,1),C=new THREE.Color();
-  return { parts, draw(list,each){ let n=0; for(const o of list){ if(n>=COUNT)break; B.compose(P.set(o.px,o.y,o.pz),Q.setFromEuler(E.set(o.tilt||0,o.a,0)),S.setScalar(o.scale||1));
-        for(const k of ['coat','hat','skin','eyes'])parts[k].setMatrixAt(n,B); parts.coat.setColorAt(n,C.setHex(o.coat)); parts.hat.setColorAt(n,C.setHex(o.hat)); parts.skin.setColorAt(n,C.setHex(o.skin)); parts.eyes.setColorAt(n,C.setHex(0xffffff));
-        for(const [j,e] of [[0,-1],[1,1]]){ parts.leg.setMatrixAt(n*2+j,M.compose(P.set(e*.13,.82,0),Q.setFromEuler(E.set(o.sit?-1.35:e*o.sw,0,0)),ONE).premultiply(B)); parts.leg.setColorAt(n*2+j,C.setHex(0xffffff)); parts.arm.setMatrixAt(n*2+j,M.compose(P.set(-e*.325,1.42,0),Q.setFromEuler(E.set((j||o.both?o.up||0:0)-e*o.sw*.8,0,-e*.1)),ONE).premultiply(B)); parts.arm.setColorAt(n*2+j,C.setHex(o.coat)); }
-        each?.(o,B); n++; }
-      for(const k in parts){const m=parts[k],c=k==='leg'||k==='arm'?n*2:n;m.count=c;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;} } }; }
-
 export function makeWalkers(scene,{nodes,edges,burst}){
-  const R=rng(606), pick=a=>a[Math.floor(R()*a.length)], at=nodes.map(()=>[]); edges.forEach(e=>{at[e.a].push(e);at[e.b].push(e);});
+  const R=rng(606), pick=a=>a[Math.floor(R()*a.length)], at=[], grow=()=>{at.length=0;nodes.forEach(()=>at.push([]));edges.forEach(e=>{at[e.a].push(e);at[e.b].push(e);});}; grow();
   const crowd=people(scene,COUNT);
   const white=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x566080}), balls=new THREE.InstancedMesh(G.ball,white,24); balls.frustumCulled=false; balls.castShadow=true; balls.count=0; scene.add(balls); const splat=new THREE.InstancedMesh(G.ball,white,COUNT); splat.frustumCulled=false; splat.count=0; scene.add(splat);
   const spot=(e,side,end)=>{ const A=nodes[e.a],t=end?e.len-9:9; const w=e.walk||4.75;return {x:A.x+e.dx*t-e.dz*side*w,z:A.z+e.dz*t+e.dx*side*w}; };
@@ -33,11 +17,13 @@ export function makeWalkers(scene,{nodes,edges,burst}){
   // avance vers le prochain coin de rue, puis en choisit un autre
   const aim=o=>{ const p=spot(o.e,o.side,o.dir>0); o.tx=p.x; o.tz=p.z; };
   const next=o=>{ if(o.cross){o.cross=false;aim(o);return;} const n=o.dir>0?o.e.b:o.e.a,l=at[n],e=l.length>1?pick(l.filter(e=>e!==o.e)):o.e; o.dir=e.a===n?1:-1; o.e=e; o.side=R()<.5?1:-1; const p=spot(e,o.side,o.dir<0); o.tx=p.x; o.tz=p.z; o.cross=true; };
-  const place=(o,x,z,near)=>{ for(let k=0;k<30;k++){ const e=edges[Math.floor(R()*edges.length)],A=nodes[e.a],t=12+R()*Math.max(1,e.len-24),side=R()<.5?1:-1,px=A.x+e.dx*t-e.dz*side*4.75,pz=A.z+e.dz*t+e.dx*side*4.75,d=Math.hypot(px-x,pz-z); if(d>150||d<(near?14:85))continue; Object.assign(o,{x:px,z:pz,e,side,dir:R()<.5?1:-1,cross:false,mood:0,snow:0,left:0,throwIn:0,dodge:0}); aim(o); o.a=Math.atan2(o.tx-px,o.tz-pz); return; } o.x=o.z=1e6; };
+  // seules les rues proches comptent, et pas plus de cinq passants par rue: pas de foule sur un chemin désert
+  const pool={x:1e9,z:0,l:[]}, close=(x,z)=>{ if(Math.hypot(pool.x-x,pool.z-z)>25||pool.n!==edges.length){ pool.x=x;pool.z=z;pool.n=edges.length; pool.l=edges.filter(e=>{ if(e.quiet)return false; const A=nodes[e.a],t=Math.max(0,Math.min(e.len,(x-A.x)*e.dx+(z-A.z)*e.dz)); return Math.hypot(A.x+e.dx*t-x,A.z+e.dz*t-z)<140; }); } return pool.l; };
+  const place=(o,x,z,near)=>{ const l=close(x,z); if(o.i<l.length*5)for(let k=0;k<30;k++){ const e=l[Math.floor(R()*l.length)],A=nodes[e.a],t=12+R()*Math.max(1,e.len-24),side=R()<.5?1:-1,w=e.walk||4.75,px=A.x+e.dx*t-e.dz*side*w,pz=A.z+e.dz*t+e.dx*side*w,d=Math.hypot(px-x,pz-z); if(d>150||d<(near?14:85))continue; Object.assign(o,{x:px,z:pz,e,side,dir:R()<.5?1:-1,cross:false,mood:0,snow:0,left:0,throwIn:0,dodge:0}); aim(o); o.a=Math.atan2(o.tx-px,o.tz-pz); return; } o.x=o.z=1e6; };
   const labels={}, label=t=>labels[t]??=new THREE.SpriteMaterial({map:canvasTex(384,112,(g,w)=>{g.font='800 50px Overpass,Arial';const l=Math.min(w-16,g.measureText(t).width+56),x=(w-l)/2;g.fillStyle='#fff';g.beginPath();g.roundRect(x,6,l,76,30);g.fill();g.beginPath();g.moveTo(w/2-16,80);g.lineTo(w/2,108);g.lineTo(w/2+16,80);g.fill();g.fillStyle='#14264a';g.textAlign='center';g.fillText(t,w/2,62,l-36);}),transparent:true,depthWrite:false,fog:false,toneMapped:false});
   const talk=Array.from({length:6},()=>{const s=new THREE.Sprite(label('Hé !'));s.visible=false;s.center.set(.5,0);s.renderOrder=4;scene.add(s);return {s,o:null,t:0};}); const say=(o,t)=>{ const b=talk.find(b=>b.o===o)||talk.reduce((a,b)=>a.t<b.t?a:b); b.o=o;b.t=2.3;b.s.material=label(t); };
   const air=[], M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(1,1,1); let filled=false, was=null;
-  const api={ L,air,say,on:null,extra:null,solid:null,
+  const api={ L,air,say,grow,on:null,extra:null,solid:null,
     throwFrom(x,y,z,vx,vy,vz,by=null){ if(air.length<24)air.push({x,y,z,vx,vy,vz,by,t:0}); },
     reset(){ filled=false; },
     // at: joueur {x,z,foot}, car: auto {x,z,vx,vz}, others: autres personnes qu'on peut toucher [{x,z,o}]

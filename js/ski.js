@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, G, rng, canvasTex, SUN } from './build.js';
+import { people, SKI } from './gens.js';
 import { SOFTFOG, townMat, MAT, NOISE, GLINT, uni as matUni } from './matter.js';
 import { forest } from './nature.js';
 /* Mont Saint-Flocon (station inventée), de l'autre côté de la rivière. d = distance depuis le sommet, x = X0 - d, z = largeur. */
@@ -30,10 +31,7 @@ export const placeName=(d,z)=>d<START?'Sommet du mont':d>FINISH?'Pied des pentes
 // la montagne est loin: brume adoucie pour la voir du village
 const softFog=(mat,more)=>{ const base=mat.onBeforeCompile,key=mat.customProgramCacheKey?.()||''; mat.onBeforeCompile=s=>{ base?.call(mat,s); s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',SOFTFOG); more?.(s); }; mat.customProgramCacheKey=()=>'ski'+key.length+(more?1:0); return mat; };
 
-function figure(q,coat,hat,pants=0x23304f){ const K=0x23262f; for(const x of [-.15,.15]) q.box(x,.17,.02,.17,.26,.34,K).box(x,.46,.05,.17,.46,.2,pants,0,.32).box(x,.78,-.04,.19,.42,.22,pants,0,-.5);
-  q.box(0,.98,-.12,.42,.28,.32,pants).box(0,1.27,.04,.5,.6,.32,coat,0,.38).box(0,1.51,.15,.36,.14,.3,hat); for(const x of [-.35,.35]) q.box(x,1.22,.26,.14,.15,.56,coat,0,.35).box(x,1.09,.52,.14,.14,.14,K).box(x*1.25,.66,.12,.03,1.25,.03,0xc9ced6,0,.72).box(x*1.25,.24,-.27,.14,.02,.14,K);
-  return q.add(G.ball,0,1.74,.24,.31,.34,.32,0xe8b796).add(G.ball,0,1.82,.22,.36,.3,.38,hat).add(G.ball,0,2.02,.2,.12,.12,.12,0xffffff).box(0,1.76,.39,.27,.1,.07,0x14264a); }
-const planks=(q,c)=>{ for(const x of [-.16,.16]) q.box(x,.045,.05,.12,.04,1.85,c).box(x,.1,1.05,.12,.04,.26,c,0,-.45); return q; };
+const racer=(coat,hat,ski,i)=>({...SKI,coat,hat,ski,skin:[0xe8b796,0xc98f6b,0xf0c9ab,0x8d5a3c][i%4],pants:[0x23304f,0x2b2d34,0x3a4152][i%3],base:new THREE.Matrix4(),deck:new THREE.Matrix4(),px:0,y:0,pz:0});
 
 export function buildSki(scene,{vc,siding,sign,roofX,win,door,renderer}){
   const g=new THREE.Group(); g.userData.soft=1; scene.add(g); const R=rng(303), gx=d=>X0-d, at=(d,z)=>ground(gx(d),z), solids=[], add=(...m)=>{g.add(...m);return m[0];};
@@ -82,11 +80,13 @@ export function buildSki(scene,{vc,siding,sign,roofX,win,door,renderer}){
   add(m.mesh(mat),b.side.mesh(siding),b.glow.mesh(new THREE.MeshBasicMaterial({vertexColors:true}),false,false));
 
   // autres skieurs
-  const folk=[[0,0xf2c84b,0xd92f27],[0,0x3f7f6a,0xffffff],[0,0x8c2459,0xf2c84b],[1,0x0b4ea2,0xf2c84b],[1,0xe07a3f,0x14264a],[2,0x23262f,0xd92f27],[2,0xd92f27,0xffffff]].map(([r,c,h],i)=>{const o={r:RUNS[r],m:add(planks(figure(new Builder(),c,h),h).mesh(vc)),d:60+i*34,v:[7,8,6.5,11,10,12,11][i],k:11+i%3*2,ph:i*1.9};o.m.rotation.order='YXZ';return o;});
+  const folk=[[0,0xf2c84b,0xd92f27],[0,0x3f7f6a,0xffffff],[0,0x8c2459,0xf2c84b],[1,0x0b4ea2,0xf2c84b],[1,0xe07a3f,0x14264a],[2,0x23262f,0xd92f27],[2,0xd92f27,0xffffff]].map(([r,c,h],i)=>{const o={r:RUNS[r],m:new THREE.Object3D(),who:racer(c,h,h,i),d:60+i*34,v:[7,8,6.5,11,10,12,11][i],k:11+i%3*2,ph:i*1.9};o.m.rotation.order='YXZ';return o;});
   const glide=(o,dt)=>{ o.d+=o.v*dt; if(o.d>318)o.d=20+R()*8; const zz=d=>o.r.c(d)+(o.r.w-4.5)*Math.sin(d/o.k+o.ph),z=zz(o.d),x=gx(o.d),y=ground(x,z),a=Math.atan2(-1,zz(o.d+.5)*2-z*2),e=1.2; o.x=x;o.z=z; o.m.position.set(x,y,z); o.m.rotation.set(-Math.atan((ground(x+Math.sin(a)*e,z+Math.cos(a)*e)-y)/e),a,-.32*Math.cos(o.d/o.k+o.ph+1.57)*-1); }; folk.forEach(o=>glide(o,0));
 
   /* ---------- le skieur ---------- */
-  const me=new THREE.Group(),body=new THREE.Group(); me.rotation.order='YXZ'; body.add(figure(new Builder(),0xe8542f,0x0b4ea2).mesh(vc)); me.add(planks(new Builder(),0xf2c84b).mesh(vc),body); me.visible=false; scene.add(me);
+  const me=new THREE.Group(),body=new THREE.Group(),self=racer(0xe8542f,0x0b4ea2,0xf2c84b,0); me.rotation.order='YXZ'; me.add(body); me.visible=false; scene.add(me); let low=0;
+  const crowd=people(g,folk.length+1,null,520), paint=()=>{ const l=[]; for(const o of folk){ o.m.updateMatrix(); o.who.base.copy(o.m.matrix); o.who.deck.copy(o.m.matrix); o.who.px=o.x; o.who.y=o.m.position.y; o.who.pz=o.z; l.push(o.who); }
+    if(me.visible){ me.updateMatrixWorld(true); const r=s.ride>=0,k=s.tuck?1:s.air?.5:0; low+=(k-low)*.2; Object.assign(self,{px:s.x,y:s.y,pz:s.z,lean:r?.05:.50+.35*low,legs:r?[[-1.40,1.34,.06],[-1.40,1.34,.06]]:[[-.80-.38*low,1.18+.42*low,.075],[-.80-.38*low,1.18+.42*low,.075]],hold:r?[[-.26,.86,.42],[.26,.86,.42]]:low>.5?[[-.16,1.02,.52],[.16,1.02,.52]]:SKI.hold}); self.base.copy(body.matrixWorld); self.deck.copy(me.matrixWorld); l.unshift(self); } crowd.draw(l); };
   const NP=180,pp=new Float32Array(NP*3).fill(-99),pv=[],pg=new THREE.BufferGeometry(); for(let i=0;i<NP;i++)pv.push({x:0,y:0,z:0,l:0}); pg.setAttribute('position',new THREE.BufferAttribute(pp,3)); const spray=add(new THREE.Points(pg,new THREE.PointsMaterial({color:0xffffff,size:.24,transparent:true,opacity:.9,depthWrite:false,map:canvasTex(32,32,c=>{const q=c.createRadialGradient(16,16,0,16,16,16);q.addColorStop(0,'#fff');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,32,32);})}))); spray.frustumCulled=false; let pi=0;
   const puff=(n,sx,sz,up,sp=1)=>{ for(let i=0;i<n;i++){const p=pv[pi];pp.set([s.x+(R()-.5)*.6,s.y+.1,s.z+(R()-.5)*.6],pi*3);p.x=sx+(R()-.5)*2.4*sp;p.y=up*(.5+R());p.z=sz+(R()-.5)*2.4*sp;p.l=.5+R()*.5;pi=(pi+1)%NP;} };
   const NT=700,tp=new Float32Array(NT*36),tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(tp,3)); const tracks=add(new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:0x9fb0da,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}))); tracks.frustumCulled=false; let ti=0,tl=null;
@@ -120,13 +120,13 @@ export function buildSki(scene,{vc,siding,sign,roofX,win,door,renderer}){
     else { const n=Math.max(1,Math.ceil(dt/.0085)); for(let i=0;i<n;i++)sub(dt/n,inp); if(!s.air&&s.down<=0&&speed()>.6&&(!tl||Math.hypot(tl.x-s.x,tl.z-s.z)>.55))track(); }
     for(let i=0;i<NP;i++){const p=pv[i];if(p.l<=0)continue;p.l-=dt;if(p.l<=0){pp[i*3+1]=-99;continue;}p.y-=6*dt;pp[i*3]+=p.x*dt;pp[i*3+1]+=p.y*dt;pp[i*3+2]+=p.z*dt;} pg.attributes.position.needsUpdate=true; pose(dt); }
   function pose(dt){ me.position.set(s.x,s.y,s.z); const sx=Math.sin(s.h),sz=Math.cos(s.h),e=.7,gf=(ground(s.x+sx*e,s.z+sz*e)-ground(s.x-sx*e,s.z-sz*e))/(2*e),gr=(ground(s.x+sz*e,s.z-sx*e)-ground(s.x-sz*e,s.z+sx*e))/(2*e),k=dt?1-Math.exp(-dt*12):1,on=!s.air&&s.ride<0; const px=on?-Math.atan(gf):s.air?.12:0,rz=on?Math.atan(gr):0; me.rotation.x+=(px-me.rotation.x)*k; me.rotation.z+=((s.down>0?1.35:rz)-me.rotation.z)*k; me.rotation.y=s.h;
-    const lean=-s.steer*Math.min(.5,speed()*.035)-rz*.8; body.rotation.z+=((on?lean:0)-body.rotation.z)*k; body.rotation.x+=((s.tuck?.3:s.brake?-.18:0)-me.rotation.x*.25-body.rotation.x)*k; body.scale.y+=((s.tuck?.8:s.air?.88:1)-body.scale.y)*k; }
+    const lean=-s.steer*Math.min(.5,speed()*.035)-rz*.8; body.rotation.z+=((on?lean:0)-body.rotation.z)*k; body.rotation.x+=((s.tuck?.3:s.brake?-.18:0)-me.rotation.x*.25-body.rotation.x)*k; paint(); }
   function camera(cam,view,dt,still){ const v=speed(),snap=!camP; let P,T; if(s.ride>=0){ P=new THREE.Vector3(s.x+5.2,s.y+2.9,s.z-3.6); T=new THREE.Vector3(s.x-9,s.y-1.2,s.z+1.5); if(view.yaw||view.pitch){const a=Math.atan2(P.x-s.x,P.z-s.z)+view.yaw;P.x=s.x+Math.sin(a)*6.3;P.z=s.z+Math.cos(a)*6.3;P.y+=view.pitch*5;T.set(s.x-Math.sin(a)*9,s.y-1.2,s.z-Math.cos(a)*9);} }
     else { const want=v>2.5?Math.atan2(s.vx,s.vz):s.h; camH+=wrap(want-camH)*(dt?1-Math.exp(-dt*3.4):1); const a=camH+view.yaw,D=6.4+v*.05,sx=Math.sin(a),sz=Math.cos(a),px=s.x-sx*D,pz=s.z-sz*D,gy=ground(s.x,s.z); P=new THREE.Vector3(px,Math.max(s.y+2.5,ground(px,pz)+1.7)+view.pitch*5,pz); T=new THREE.Vector3(s.x+sx*6,s.y+1+(ground(s.x+sx*6,s.z+sz*6)-gy)*.75,s.z+sz*6); }
     if(snap){camP={p:P.clone(),t:T.clone()};} else {const k=1-Math.exp(-dt*(s.ride>=0?20:11));camP.p.lerp(P,k);camP.t.lerp(T,k);} cam.position.copy(camP.p); cam.lookAt(camP.t); const f=still?58:58+Math.min(15,v*.6); fov+=(f-fov)*(snap?1:1-Math.exp(-dt*3)); if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix();} }
   const atBase=()=>X0-s.x>300&&speed()<3.5&&s.down<=0&&!s.air;
   function ride(){ if(s.ride>=0||!atBase())return false; let best=0,bq=9; for(let i=0;i<NC;i++){const q=(phase+i/NC)%1;if(q>.012&&q<bq){bq=q;best=i;}} phase=((.014-best/NC)%1+1)%1; setChairs(); s.ride=best; camP=null; tl=null; reset(); return true; }
-  let lastT=null; const tick=t=>{ const dt=lastT===null?0:clamp(t-lastT,0,.05); lastT=t; phase=(phase+dt*(s.ride>=0&&api.active?14:3.2)/(2*LEN))%1; setChairs(); for(const o of folk){ if(api.active&&Math.hypot(o.x-s.x,o.z-s.z)<2.4&&o.d<X0-s.x)continue; glide(o,dt); } };
+  let lastT=null; const tick=t=>{ const dt=lastT===null?0:clamp(t-lastT,0,.05); lastT=t; phase=(phase+dt*(s.ride>=0&&api.active?14:3.2)/(2*LEN))%1; setChairs(); for(const o of folk){ if(api.active&&Math.hypot(o.x-s.x,o.z-s.z)<2.4&&o.d<X0-s.x)continue; glide(o,dt); } if(!api.active)paint(); };
 
   // plan des pistes, vu du pied de la montagne
   function draw(c){ const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio),w=Math.round(r.width*dpr); if(!w)return; if(c.width!==w||c.height!==w){c.width=c.height=w;} const q=c.getContext('2d'),k=w/430; q.setTransform(1,0,0,1,0,0); q.fillStyle='#cfe3d6'; q.fillRect(0,0,w,w); q.setTransform(k,0,0,k,w/2,w/2); q.translate(0,-172); q.lineCap=q.lineJoin='round'; const line=(f,a,e)=>{q.beginPath();for(let d=a;d<=e;d+=6)q[d===a?'moveTo':'lineTo'](f(d),d);q.stroke();};
