@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Amas } from './leger.js';
 import { nightly, NIGHT } from './matter.js';
 import { bodyOf } from './bodies.js';
 import { materials, paintMat, Soup } from './coach.js';
@@ -19,12 +20,12 @@ export function makeTraffic(scene,{nodes,edges,posts,walkers,say,tone,calm,small
 
   /* ---------- carrosseries en instances ---------- */
   let shell=null; const mats=()=>{ if(shell)return shell; const m=materials(),p=paintMat(0xffffff); return shell={paint:p,glass:m.tint,rest:nightly(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.12,envMap:p.envMap,envMapIntensity:.55,side:THREE.DoubleSide})),far:nightly(new THREE.MeshLambertMaterial({side:THREE.DoubleSide})),farRest:nightly(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))}; };
-  const soup=()=>({p:[],n:[],c:[]}), put=(to,g,col,o)=>{ const p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,ix=g.index?.array,k=ix?ix.length:p.count; for(let i=0;i<k;i++){ const j=ix?ix[i]:i; to.p.push(p.getX(j)+(o?.[0]||0),p.getY(j)+(o?.[1]||0),p.getZ(j)+(o?.[2]||0)); to.n.push(n.getX(j),n.getY(j),n.getZ(j)); col?to.c.push(col.r,col.g,col.b):to.c.push(c.getX(j),c.getY(j),c.getZ(j)); } }, geo=a=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(a.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(a.n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(a.c,3)); return g; };
+  const soup=()=>new Amas(), put=(to,g,col,o)=>to.ajoute(g,col,o), geo=a=>a.geometrie();
   // roue simple: pneu, jante et cinq rayons, pour qu'on la voie tourner
   const wheel=w=>{ const o=soup(),t=new Soup(),r=new Soup(),d=new Soup(),h=w.w/2,q=w.r-(w.side||.08),X=new THREE.Matrix4().makeRotationZ(-PI/2),L=(s,p,n=26)=>s.geo(new THREE.LatheGeometry(p.map(([a,b])=>new THREE.Vector2(a,b)),n),false,X); L(t,[[q,-h+.02],[w.r-.02,-h],[w.r,-h+.04],[w.r,h-.04],[w.r-.02,h],[q,h-.015]]); L(d,[[0,h-.10],[q,h-.10]]); L(r,[[q-.025,h-.09],[q-.02,h-.02],[q+.006,h-.012]]); L(r,[[0,h-.03],[q*.2,h-.035],[q*.24,h-.07]],14); for(let k=0;k<5;k++)r.geo(new THREE.BoxGeometry(.03,q*.86,q*.20),false,new THREE.Matrix4().makeRotationX(k/5*2*PI).multiply(new THREE.Matrix4().makeTranslation(h-.045,q*.52,0))); put(o,t.build(),C.setHex(0x17181c)); put(o,d.build(),C.setHex(0x101114)); put(o,r.build(),C.setHex(0xb4bac4)); return geo(o); };
   const build=id=>{ if(sets[id])return sets[id]; const o=bodyOf(id,.65),m=mats(),cm=materials(),pa=soup(),gl=soup(),re=soup(); for(const k in o.body){ const g=o.body[k]; if(k==='paint')put(pa,g,C.setRGB(1,1,1)); else if(/glass|tint/.test(k))put(gl,g,C.setRGB(1,1,1)); else put(re,g,C.copy(k==='roof2'?cm.white.color:cm[k].color)); } if(o.spare&&o.spareGeo)put(re,wheel(o.spare).rotateY(PI/2),null,[o.spare.x,o.spare.y,o.spare.z]); if(o.driver?.gens)put(re,o.driver.gens,null,o.seat);
     const mk=(g,mat,n,cast)=>{ const q=new THREE.InstancedMesh(g,mat,n); q.count=0; q.visible=false; q.frustumCulled=false; q.castShadow=cast; q.receiveShadow=true; q.userData.soft=1; scene.add(q); return q; }, pg=geo(pa); pg.deleteAttribute('color'); const gg=geo(gl); gg.deleteAttribute('color'); const [fp,fr]=merge(id,.14,true), w0=o.wheels[0];
-    const s=sets[id]={id,wheels:o.wheels,w0,near:[mk(pg,m.paint,NEAR,true),mk(re.p.length?geo(re):pg,m.rest,NEAR,true),mk(gg,m.glass,NEAR,false),mk(wheel(w0),m.rest,NEAR*o.wheels.length*2,true)],far:[mk(fp,m.far,N,true),mk(fr,m.farRest,N,true)],n:0,f:0}; s.near[2].renderOrder=2; for(const q of [s.near[0],s.far[0]])q.setColorAt(0,C.setHex(0xffffff)); return s; };
+    const s=sets[id]={id,wheels:o.wheels,w0,near:[mk(pg,m.paint,NEAR,true),mk(re.nv?geo(re):pg,m.rest,NEAR,true),mk(gg,m.glass,NEAR,false),mk(wheel(w0),m.rest,NEAR*o.wheels.length*2,true)],far:[mk(fp,m.far,N,true),mk(fr,m.farRest,N,true)],n:0,f:0}; s.near[2].renderOrder=2; for(const q of [s.near[0],s.far[0]])q.setColorAt(0,C.setHex(0xffffff)); return s; };
 
   /* ---------- le chemin ---------- */
   const start=o=>nodes[o.dir>0?o.e.a:o.e.b], endN=o=>o.dir>0?o.e.b:o.e.a, rad=e=>min(R0,e.len*.3), lane=e=>e.port?2.5:LANE;

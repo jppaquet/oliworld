@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { vider } from './leger.js';
 import { AIRPORTS, ROUTE, socle } from './relief.js';
 import { buildRoute, clearRoute, routeEdges } from './autoroute.js';
 import { FEERIE, clearPark } from './feerie-plan.js';
@@ -153,7 +154,9 @@ const busy=e=>/^rue Principale/.test(e.name)?1:/^(boulevard|rue du Quai|avenue)/
 const mid=e=>{const A=nodes[e.a];return [A.x+e.dx*e.len/2,A.z+e.dz*e.len/2,Math.atan2(e.dx,e.dz)];};
 /* petites cabanes notées pendant le dessin: elles s'ouvrent aussi (portes.js) */
 export const HUTS=[], SHEDS=[]; const hut=(x,z,ry)=>{HUTS.push({x,z,ry});return ry;};
-export function buildTown(scene,renderer){
+export async function buildTown(scene,renderer){
+  // rendre la main un instant: le navigateur libère ce qui ne sert plus
+  const respire=()=>new Promise(ok=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();ok();};c.port2.postMessage(0);});
   const colliders=[], update=[];
   const b={main:new Builder(),side:new Builder(),glow:new Builder()}, at=(x,z,ry)=>{for(const k in b)b[k].at(x,0,z,ry);}, flatB=new Builder();
   const solid=c=>{colliders.push(c);return c;}, obb=(x,z,hw,hd,ry)=>solid({x,z,hw,hd,c:Math.cos(ry),s:Math.sin(ry)}), round=(x,z,r)=>solid({x,z,r});
@@ -182,10 +185,12 @@ export function buildTown(scene,renderer){
   // terrains
   const extra=[], ads=[], STORES=['Boulangerie du Quai','Pharmacie du Village','Casse-croûte Chez Mado','Coiffure Flocon','Librairie des Pionniers','Boucherie Gagnon','Fleuriste La Tuque','Fromagerie du Moulin','Cordonnerie Roy','Clinique dentaire','Friperie Bobine','Bar Le Frimas','Pâtisserie Sucre blanc','Notaire Bélanger']; let stores=0;
   // un terrain cédé à la patinoire ou à l'université est calculé puis effacé: le reste du village garde le même tirage au sort
-  const parts=[...Object.values(b),flatB],undo=()=>{const n=parts.map(q=>q.p.length/3),k=colliders.length,v=PARKED.length,t=TREES.length;return()=>{TREES.length=t;parts.forEach((q,i)=>q.cut(n[i]));colliders.length=k;PARKED.length=v;};};
+  const parts=[...Object.values(b),flatB],undo=()=>{const n=parts.map(q=>q.nv),k=colliders.length,v=PARKED.length,t=TREES.length;return()=>{TREES.length=t;parts.forEach((q,i)=>q.cut(n[i]));colliders.length=k;PARKED.length=v;};};
   // les pièces déjà posées partent en tuiles au fur et à mesure: la mémoire reste basse et la caméra ne dessine que ce qu'elle voit
   const vc=townMat(), siding=townMat({id:MAT.vinyl}), glowMat=veiled(new THREE.MeshBasicMaterial({vertexColors:true}),'lueur'), chunks=[];
-  const lay=()=>{ chunks.push(...tiles(scene,b.main,vc),...tiles(scene,b.side,siding),...tiles(scene,b.glow,glowMat,{cast:false,receive:false}),...tiles(scene,flatB,snow.street,{cast:false})); };
+  const lay=()=>{ chunks.push(...tiles(scene,b.main,vc),...tiles(scene,b.side,siding),...tiles(scene,b.glow,glowMat,{cast:false,receive:false}),...tiles(scene,flatB,snow.street,{cast:false})); vider(renderer,scene,true); };
+  // entre deux objets: les pièces finies passent dans leurs tuiles, sommets partagés
+  const pousse=()=>{ let n=0; for(const q of parts)if(q.nv>1.5e5){q.verse();n++;} return n; };
   const civic=[], DOOR={bungalow:[.6,-.84],cottage:[-2.2,-.84],canadienne:[0,-.84],plex:[-2.9,-.84],chalet:[3.2,-.84],moderne:[1,.84],villa:[-1.2,1.62]};
   const yard=(l,L,sp,dx,lx,m,key)=>{ const q=rng(key^0x5bd1),[w,d]=DIM[sp.style],f=d/2,D=DOOR[sp.style],k=-l.drive,shopy=/shop|commerce/.test(sp.style),wall=(x0,z0,x1,z1,t)=>{const [x,z]=lx((x0+x1)/2,(z0+z1)/2);obb(x,z,t,Math.hypot(x1-x0,z1-z0)/2,l.ry+Math.atan2(x1-x0,z1-z0));};
     if(D){ const [x,z]=lx(D[0]+D[1],f+.07); civic.push([l.num,x,1.62,z,l.ry]); } if(shopy)return; const clear=(x,z)=>{const [X,Z]=lx(x,z);return nearest(X,Z).d>10&&!inKids(X,Z,3)&&!inLake(X,Z,4)&&X<nodes[id(4,1)].x+72&&!lots.some(o=>o!==l&&!o.gone&&Math.hypot(o.x-X,o.z-Z)<12.5)&&Math.hypot(X-PARK.x,Z-PARK.z)>52&&!(Math.abs(localTo(UNI,X,Z)[0])<46&&Math.abs(localTo(UNI,X,Z)[1])<34)&&!(Math.abs(localTo(RINK,X,Z)[0])<30&&Math.abs(localTo(RINK,X,Z)[1])<20)&&!DEALER.has(...localTo(AUTO,X,Z))&&!IGA.has(...inFood(X,Z));};
@@ -212,14 +217,14 @@ export function buildTown(scene,renderer){
     if(L){ const f=l.chic?11.4:7.9,a=l.ry-.5*l.drive; ads.push([L,l.x-l.nx*f-l.nz*-l.drive*3.6,l.z-l.nz*f-l.nx*l.drive*3.6,a]); }
     if(!l.gone&&(l.shop||l.style==='commerce')){ const big=l.style==='commerce',o=DIM[l.style][1]/2+.2; l.store=big?STORES[stores++%STORES.length]:l.shop; extra.push([l.store,l.x-l.nx*o,sp.signY,l.z-l.nz*o,l.ry,big?8.4:7,.86,big?['#23364f','#5b2a22','#2f4638','#2b2d33'][stores%4]:'#7a2f2a']); }
   };
-  for(const l of lots.slice(0,OLDL)){ const erase=(l.gone||l.late)&&undo(); plant(l,l.late?null:l.listing); if(erase){erase();l.style='';} if(l.late){dice=second;plant(l,l.listing);dice=first;} }
+  for(const l of lots.slice(0,OLDL)){ const erase=(l.gone||l.late)&&undo(); plant(l,l.late?null:l.listing); if(erase){erase();l.style='';} if(l.late){dice=second;plant(l,l.listing);dice=first;} if(pousse())await respire(); }
   // poteaux, fils, arrêts et bornes-fontaines
   const free=(e,side,t)=>!lots.some(l=>l.e===e&&(l.nx*-e.dz*side+l.nz*e.dx*side)>0&&Math.abs(l.t+l.sideOff_(e)-t)<2.9)&&!SITES.some(P=>P.e===e&&P.side===side&&P.gaps.some(g=>Math.abs(side*(P.t-t)-g)<3.6))&&!(e===AUTO.e&&side<0&&t-AUTO.t>-33&&t-AUTO.t<48)&&!(e===FOOD.e&&side<0&&Math.abs(t-FOOD.t)<27)&&!(e===UNI.e&&side<0&&(Math.abs(t-UNI.t)<4.5||Math.abs(t-UNI.t+17)<4));
   // les poteaux vont du côté où il y a le moins de maisons à vendre: ils ne cachent pas les façades
   const sideOf=e=>-Math.sign(lots.reduce((n,l)=>n+(l.e===e&&l.listing&&!l.gone?Math.sign(l.nx*-e.dz+l.nz*e.dx):0),0)), line=poles(b,edges,nodes,{free,round,sideOf}); stops(scene,b,edges,nodes,{busy,round}); edges.forEach((e,k)=>{ if(k%2&&busy(e)<.7)return; const A=nodes[e.a],q=k%3?1:-1,t=e.len*.5+5; if(!free(e,q,t))return; const x=A.x+e.dx*t-e.dz*q*6.2,z=A.z+e.dz*t+e.dx*q*6.2; hold(round(x,z,.28),hydrant(b,x,z,Math.atan2(e.dx,e.dz))); });
-  lay(); dice=second; for(const l of lots.slice(OLDL)){ const erase=l.gone&&undo(); plant(l,l.listing,l.look); if(erase)erase(); if(b.main.p.length>4e6) lay(); } dice=first;
+  lay(); dice=second; for(const l of lots.slice(OLDL)){ const erase=l.gone&&undo(); plant(l,l.listing,l.look); if(erase)erase(); if(pousse())await respire(); if(b.main.total*3>4e6) lay(); } dice=first;
   { // un seul maillage et une seule image pour tous les panneaux à vendre
-    const CW=384,CH=288,NC=10,rows=Math.ceil(ads.length/NC),ad=(g,L,i,mine)=>{ const x=i%NC*CW,y=Math.floor(i/NC)*CH; g.textAlign='center'; g.fillStyle=mine?'#1b7a46':'#d92f27';g.fillRect(x,y,CW,CH);g.fillStyle='#fff';g.fillRect(x,y+132,CW,156);g.font='900 78px Overpass,Arial';g.fillText(mine?'Vendu':'À vendre',x+192,y+96,352);g.fillStyle='#14264a';g.font='800 69px Overpass,Arial';g.fillText(mine?'Ta maison':money(L.price),x+192,y+207,352);g.font='600 32px Overpass,Arial';g.fillText(mine?'Bienvenue chez toi':'Visite libre, entrez',x+192,y+260,352); }, t=canvasTex(NC*CW,rows*CH,g=>ads.forEach(([L],i)=>ad(g,L,i))); signs.paint=(id,mine)=>{ const i=ads.findIndex(([L])=>L.id===id); if(i<0)return; ad(t.image.getContext('2d'),ads[i][0],i,mine); t.needsUpdate=true; };
+    const CW=384,CH=288,NC=10,rows=Math.ceil(ads.length/NC),ad=(g,L,i,mine)=>{ const x=i%NC*CW,y=Math.floor(i/NC)*CH; g.textAlign='center'; g.fillStyle=mine?'#1b7a46':'#d92f27';g.fillRect(x,y,CW,CH);g.fillStyle='#fff';g.fillRect(x,y+132,CW,156);g.font='900 78px Overpass,Arial';g.fillText(mine?'Vendu':'À vendre',x+192,y+96,352);g.fillStyle='#14264a';g.font='800 69px Overpass,Arial';g.fillText(mine?'Ta maison':money(L.price),x+192,y+207,352);g.font='600 32px Overpass,Arial';g.fillText(mine?'Bienvenue chez toi':'Visite libre, entrez',x+192,y+260,352); }, t=canvasTex(NC*CW,rows*CH,g=>ads.forEach(([L],i)=>ad(g,L,i))); const miens=new Set(); signs.paint=(id,mine)=>{ const i=ads.findIndex(([L])=>L.id===id),c=t.image; if(i<0)return; mine?miens.add(i):miens.delete(i); const g=c.getContext('2d'); if(c.width)ad(g,ads[i][0],i,mine); else{c.width=NC*CW;c.height=rows*CH;ads.forEach(([L],k)=>ad(g,L,k,miens.has(k)));} t.needsUpdate=true; };
     const p=[],n=[],u=[],ix=[],put=[]; ads.forEach(([,x,z,a],i)=>{ const sg=hold(obb(x,z,1.25,.1,a),thing('annonce',x,z,a,1.25,2.9,.08)); sg.quad=[null,i*8,8]; put.push(sg); b.main.tag(sg); const c=Math.cos(a),q=Math.sin(a),u0=(i%NC)/NC,v1=1-Math.floor(i/NC)/rows,m=.004; b.main.at(x,0,z,a); b.main.box(0,1.9,0,2.3,1.72,.09,0xffffff); b.main.box(-1.25,1.5,0,.14,3,.14,0xffffff); b.main.tag();
       for(const k of [1,-1]){ const o=p.length/3; for(const [h,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const X=h*k*1.15,Z=k*.05; p.push(x+X*c+Z*q,1.9+v*.86,z-X*q+Z*c); n.push(q*k,0,c*k); u.push(u0+(h>0?1/NC-m/4:m/4),v1-(v>0?m:1/rows-m)); } ix.push(o,o+1,o+2,o,o+2,o+3); } });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); g.setIndex(ix); const faces=new THREE.Mesh(g,new THREE.MeshStandardMaterial({roughness:.6,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.3})); scene.add(faces); for(const o of put)o.quad[0]=faces; }
@@ -240,7 +245,7 @@ export function buildTown(scene,renderer){
   // lac gelé et ses cabanes, puis la forêt de l'agrandissement
   dice=second; flatB.at(); flatB.when(128).add(TUB,LAKE.x,.03,LAKE.z,LAKE.rx*2,.08,LAKE.rz*2,0xc5dcf1).when(32); for(let i=0;i<22;i++){const a=R()*6.3,q=Math.sqrt(R())*.8; flatB.add(G.rock,LAKE.x+Math.sin(a)*q*LAKE.rx,.05,LAKE.z+Math.cos(a)*q*LAKE.rz,rr(4,14),.12,rr(3,9),0xe4eefb,R()*3);} flatB.when();
   for(let i=0;i<8;i++){const a=i/8*6.28+.3,q=rr(.35,.7),x=LAKE.x+Math.sin(a)*q*LAKE.rx,z=LAKE.z+Math.cos(a)*q*LAKE.rz,c=pick([0xd92f27,0x0b4ea2,0xf2c84b,0x3f7f6a,0xe07a3f]); at(x,z,hut(x,z,rr(-.6,.6))); b.main.when(32); b.glow.when(32); b.main.box(0,1.2,0,2.4,2.2,2.8,c); b.main.box(0,2.4,0,2.7,.25,3.1,SNOW); b.main.box(0,1.05,1.42,.9,1.7,.06,0xffffff); b.glow.box(1.22,1.5,0,.05,.6,.7,0xffc56e); b.main.add(G.cyl,.7,2.9,-.7,.2,1.2,.2,0x4d5566); obb(x,z,1.3,1.5,0).cold=true;} b.main.when(); b.glow.when(); at(0,0,0);
-  for(let i=0,n=0;n<950&&i<14000;i++){ const x=rr(-930,river-8),z=rr(-600,600); if(Math.abs(x)<430&&Math.abs(z)<240||inLake(x,z,7))continue; const far=x<WORLD.edge.x0||Math.abs(z)>470; if(!far&&R()<.6)continue; if(nearest(x,z).d<13||lots.some(l=>!l.gone&&Math.hypot(l.x-x,l.z-z)<(l.chic?20:15.5)))continue; const er=inKids(x,z,3)&&undo(); (R()<.8?spruce:maple)(b.main,x,z,rr(1.2,far?3:2.4)); round(x,z,.5); n++; if(er)er(); if(b.main.p.length>4e6)lay(); }
+  for(let i=0,n=0;n<950&&i<14000;i++){ const x=rr(-930,river-8),z=rr(-600,600); if(Math.abs(x)<430&&Math.abs(z)<240||inLake(x,z,7))continue; const far=x<WORLD.edge.x0||Math.abs(z)>470; if(!far&&R()<.6)continue; if(nearest(x,z).d<13||lots.some(l=>!l.gone&&Math.hypot(l.x-x,l.z-z)<(l.chic?20:15.5)))continue; const er=inKids(x,z,3)&&undo(); (R()<.8?spruce:maple)(b.main,x,z,rr(1.2,far?3:2.4)); round(x,z,.5); n++; if(er)er(); if(pousse())await respire(); if(b.main.total*3>4e6)lay(); }
   // montagnes boisées autour du village; on laisse libres la montagne de ski et la vallée de la rivière
   for(let i=0;i<54;i++)for(let k=0;k<4;k++)R(); mountains(scene,-215,0,socle);
   // écoles, garderies et parcs, avec leur propre tirage au sort
@@ -264,22 +269,28 @@ export function buildTown(scene,renderer){
 
   // patinoire de hockey du chemin des Épinettes; la cabane va du côté où il y a le plus de place
   const rink=buildRink(scene,RINK,{vc,sign,roofX,door,siding,parked,obb,round},-Math.sign(Math.cos(RINK.ry)*RINK.e.dx-Math.sin(RINK.ry)*RINK.e.dz)); update.push(rink.tick);
+  vider(renderer,scene,true); await respire();
   // patinoire du parc, à côté de l'église: x dans la longueur de la glace
   const pond=buildPond(scene,PATIO,vc); update.push(pond.tick);
   // baigneurs des spas, accoudés au rebord
   { const v=new THREE.Vector3(),skins=[0xe8b796,0xc98f6b,0x8d5a3c,0xf0c9ab], soak=bathers.map((o,i)=>{ v.set(o.x,0,o.z).applyMatrix4(o.b); const q={px:v.x,pz:v.z,y:.12+v.y,sw:0,outfit:'bain',cap:'tuqueA',coat:0xffffff,trim:[0xd92f27,0x0b4ea2,0x1f7a68][i%3],hat:o.hat,skin:skins[(i*3)%4],scarf:false,arms:[[-.30,1.02,-.45,0],[-.30,1.02,-.45,0]],ph:i*2.1}; v.set(Math.sin(o.a),0,Math.cos(o.a)).transformDirection(o.b); q.a=Math.atan2(v.x,v.z); return q; }), crowd=people(scene,10); bathers=[]; update.push(t=>crowd.draw(soak.filter(o=>Math.hypot(o.px-folkEye.x,o.pz-folkEye.z)<60).map(o=>{o.look=Math.sin(t*.3+o.ph)*.5;return o;}))); }
   // université, rue des Érables
   const campus=buildCampus(scene,UNI,{vc,siding,sign,roofX,win,door,spruce:inPos(UNI,spruce),maple:inPos(UNI,maple),obb,round}); update.push(campus.tick);
+  vider(renderer,scene,true); await respire();
   // concessionnaire, rue Principale
   const dealer=buildDealer(scene,AUTO,{vc,siding,sign,spruce:inPos(AUTO,spruce),obb,round}); update.push(dealer.tick);
   // garage, à côté du concessionnaire
   const garage=buildGarage(scene,SHOP,{vc,siding,sign,obb,round}); update.push(garage.tick);
+  vider(renderer,scene,true); await respire();
   // épicerie, rue du Quai
   const iga=buildIga(scene,FOOD,{vc,siding,sign,parked,spruce:inPos(FOOD,spruce),obb,round});
+  vider(renderer,scene,true); await respire();
   // mont Saint-Flocon, de l'autre côté de la rivière
   const ski=buildSki(scene,{vc,siding,sign,roofX,win,door,renderer}); update.push(ski.tick);
+  vider(renderer,scene,true); await respire();
 
   const lights=line.list.map(p=>({x:p.lamp[0],y:p.lamp[1],z:p.lamp[2],c:[1,.80,.52],s:.85,r:15.5,k:.88,o:p.o})), kit={vc,glowMat,street:snow.street,snowGround:snow.ground,sign,obb,round,lights,boards}, airport=buildAirport(scene,AP,{...kit,parked:(x,z,h,c)=>PARKED.push({m:new THREE.Matrix4().makeRotationY(h).setPosition(x,.03,z),c})}); chunks.push(...airport.meshes); update.push(airport.tick);
+  vider(renderer,scene,true); await respire();
   // une lampe à la porte de chaque maison, les projecteurs des patinoires, et une rangée le long du chemin de l'aéroport
   for(const l of lots){ if(l.gone)continue; const k=(l.d||10)/2+1.2; lights.push({x:l.x-l.nx*k,y:2.4,z:l.z-l.nz*k,c:[1,.72,.42],s:0,r:7.5,k:.52}); } for(const [P,r] of [[RINK,30],[PATIO,24]])if(P)for(const [a,q] of [[0,0],[.42,0],[-.42,0]])lights.push({x:P.x+a*r,y:7,z:P.z+q*r,c:[.92,.96,1],s:0,r,k:.62});
   { const n=Math.floor((AR.len-60)/38),q=new Builder(); for(let i=0;i<=n;i++){ const t=34+i*38,s=i%2?1:-1,x=W0.x+AR.dx*t-AR.dz*s*6.9,z=W0.z+AR.dz*t+AR.dx*s*6.9; if(x>-752||Math.abs(x-ROUTE.x0)<13&&z<ROUTE.z0)continue; q.at(x,0,z,Math.atan2(AR.dx,AR.dz)); q.as(MAT.metal).add(G.pipe,0,3.6,0,.15,7.2,.15,0x4d5662).box(-s*.9,7.15,0,1.9,.09,.12,0x4d5662); q.as(MAT.lamp,0,14).box(-s*1.6,7.08,0,.5,.03,.18,0xffedd0).as(); const c=round(x,z,.16); c.top=7.2; const u=-s*1.6,ry=Math.atan2(AR.dx,AR.dz); lights.push({x:x+Math.cos(ry)*u,y:7.0,z:z-Math.sin(ry)*u,c:[1,.80,.52],s:.9,r:18,k:.88}); } chunks.push(...tiles(scene,q,vc)); }
@@ -303,6 +314,7 @@ export function buildTown(scene,renderer){
   const more=[], eye={x:0,z:0}, focus=(x,z,far=640)=>{ snow.center(x,z); woods.far=far; woods.update(x,z); ski.woods.update(x,z); eye.x=x; eye.z=z; for(const w of more)w.update(x,z); for(const m of chunks){const c=m.geometry.boundingSphere; m.visible=Math.hypot(c.center.x-x,c.center.z-z)-c.radius<far;} for(const m of plates) if(m.parent===scene) m.visible=Math.hypot(m.position.x-x,m.position.z-z)<130; };
   update.push(t=>{for(const q of sm){ if(!(q.p.visible=Math.abs(q.x-eye.x)<170&&Math.abs(q.z-eye.z)<170))continue; const f=(t*.11+q.o)%1; q.p.position.set(q.x+f*f*5*q.k,q.y+f*6*q.k,q.z+f*1.5); const s=(.5+f*3)*(f>.75?(1-f)*4:1)*q.k; q.p.scale.set(s,s,1);}});
   numbers(scene,civic); { const drops=[]; for(const l of lots){ if(l.gone||!l.mast)continue; let q=null,m=34; for(const p of line.list){ if(p.e!==l.e)continue; const d=Math.hypot(p.x-l.x,p.z-l.z); if(d<m){m=d;q=p;} } if(q){ const c=Math.cos(l.ry),s=Math.sin(l.ry),[x,y,z]=l.mast; drops.push([[q.x,q.h-1.3,q.z],[l.x+x*c+z*s,y,l.z-x*s+z*c],q.o]); } } wires(scene,line,nodes,drops); }
+  vider(renderer,scene,true); await respire();
   PARKED.push(...serv.park); { const e=edges.find(e=>e.name==='rue Principale'),A=nodes[e.a],P=SERVICES[0],L=PARKED.map(p=>({x:p.m.elements[12],z:p.m.elements[14]})); PARKED.push(...placer(nodes,edges,{cars:L,from:{x:A.x+e.dx*e.len,z:A.z+e.dz*e.len},main:'rue Principale',space:115,max:26,away:[[A.x+e.dx*(e.len-52),A.z+e.dz*(e.len-52),48],[P.x,P.z,20],[AUTO.x,AUTO.z,30],...LISTINGS.map(l=>[l.stop.x,l.stop.z,15])]}).map(autoDe)); } clearRoute(TREES,colliders); clearPark(TREES,colliders); clearYard(TREES,colliders); const cars=buildParked(scene,PARKED), woods=forest(scene,renderer,TREES); update.push(breeze);
   AR.b=nodes.length; nodes.push({x:AR.x,z:AR.z}); edges.push(AR); routeEdges(nodes,edges,AR); { const r=buildRoute(scene,renderer,kit); chunks.push(...r.meshes); more.push(r.woods); } AIR.stop=project(AR.x+14,AR.z,AR); AIR.e=AR; FEERIE.stop=project(FEERIE.x,FEERIE.z,AR); FEERIE.e=AR; PENIT.stop=project(PENIT.x,PENIT.z,AR); PENIT.e=AR; PENVENUE.P.stop=PENIT.stop;
   const dek=v=>{ for(const m of [rink.iceMat])m.color.setHex(v?0x3f9c8c:0xffffff); };
