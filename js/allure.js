@@ -61,8 +61,9 @@ export function appuis(m,P,k,bas=0,leve=null){ if(k<.01)return; m.drop+=bas*k; c
 export function repos(o,now){ const t=now+(o._r??=random()*30); o.souffle=.012*sin(t*1.5); return o.souffle; }
 
 /* Le bâton de hockey tenu par la main du haut (T), la palette au point H; deux points dans le repère du corps. g: côté du modèle (-1: gaucher), vr: rotation du manche.
-   Rend la matrice du bâton. La longueur est fixe: seule la direction de H compte. */
-export const LONG=1.294, JOUEUR={a:[.10,1.10,.26],u:[-.2396,-.7728,.5873],b:[-.9554,0,.2953]}, GARDIEN={a:[-.30,1.12,.30],u:[.1823,-.9389,.2917],b:[.985,0,.174],long:1.097};
+   Rend la matrice du bâton. La longueur est fixe: seule la direction de H compte.
+   LONG: de la main du haut au talon de la palette. ANGLE: entre le manche et la palette (50°): à 45° du sol, la palette est à plat. */
+export const LONG=1.22, ANGLE=.873, JOUEUR={a:[0,0,0],u:[0,-1,0],b:[-1,0,0]}, GARDIEN={a:[-.30,1.12,.30],u:[.1823,-.9389,.2917],b:[.985,0,.174],long:1.097};
 const norm=v=>{const l=hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l];}, dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], perp=(v,u)=>{const d=dot(v,u);return norm([v[0]-u[0]*d,v[1]-u[1]*d,v[2]-u[2]*d]);};
 export function baton(M,T,H,pal,g=1,m=JOUEUR){ const a=[m.a[0]*g,m.a[1],m.a[2]],u=[m.u[0]*g,m.u[1],m.u[2]],b=perp([m.b[0]*g,0,m.b[2]],u),n=cross(u,b), U=norm([H[0]-T[0],H[1]-T[1],H[2]-T[2]]),P=perp(pal||[m.b[0]*g,0,m.b[2]],U),N=cross(U,P), e=M.elements;
   for(let r=0;r<3;r++)for(let c=0;c<3;c++)e[c*4+r]=U[r]*u[c]+P[r]*b[c]+N[r]*n[c]; for(let r=0;r<3;r++)e[12+r]=T[r]-(e[r]*a[0]+e[4+r]*a[1]+e[8+r]*a[2]); e[3]=e[7]=e[11]=0;e[15]=1; return U; }

@@ -60,7 +60,7 @@ export function buildRink(scene,pos,{vc,sign,roofX,door,siding,parked,obb,round}
 /* Met une partie en scène: joueurs, rondelle, et la personne vue de dos quand elle joue. */
 function stage(g,ice,teams,fans=[]){
   const game=makeMatch(ice), skaters=game.P.map((p,i)=>player(teams[p.t],p.gl,i+teams[0][1]%5)), me=player(teams[0],false,2), crowd=people(g,skaters.length+1+fans.length); let shown=false; me.ph=0; skaters.forEach(o=>{o.ph=o.px;});
-  const puck=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.08,16),new THREE.MeshLambertMaterial({color:0x101116})); puck.userData.soft=1; g.add(puck);
+  const puck=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.06,20),new THREE.MeshLambertMaterial({color:0x101116})); puck.userData.soft=1; g.add(puck);
   const halo=new THREE.Mesh(new THREE.RingGeometry(.3,.4,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.85,depthWrite:false})); halo.visible=false; halo.userData.soft=1; g.add(halo);
   // copeaux de glace: au freinage, et un peu à chaque poussée
   const NC=70,chips=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.035),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}),NC),C=[],CM=new THREE.Matrix4(); chips.count=0; chips.frustumCulled=false; chips.userData.soft=1; g.add(chips); const copeaux=(o,p,n,k)=>{ const v=Math.hypot(p.vx,p.vz)||1; for(let i=0;i<n;i++){ if(C.length>=NC)C.shift(); const e=Math.random()-.5; C.push({x:o.px+p.vx/v*.25+e*.4,y:.1,z:o.pz+p.vz/v*.25+e*.4,vx:p.vx*k+(Math.random()-.5)*1.4,vy:.8+Math.random()*1.7*k*2,vz:p.vz*k+(Math.random()-.5)*1.4,t:.35+Math.random()*.3}); } };
@@ -75,7 +75,7 @@ function stage(g,ice,teams,fans=[]){
       game.P.forEach((p,i)=>{ if(!p.out){pose(skaters[i],p,dt,t);list.push(skaters[i]);} else skaters[i]._p=null; }); neige(dt);
       halo.visible=!!u&&game.owner===game.U; if(u){ pose(me,game.U,dt,t,true); list.push(me); } else me._p=null;
       for(const o of fans){ const but=game.flash>0; o.up=but?-2.5-.3*Math.sin(t*9+o.ph):0; o.both=but; o.y0??=o.y; o.y=o.y0+(but?Math.abs(Math.sin(t*5+o.ph))*.10:0); o.look=Math.max(-1,Math.min(1,Math.atan2(game.puck.x-o.px,game.puck.z-o.pz)))*.8; list.push(o); } crowd.draw(list);
-      puck.position.set(game.puck.x,.14+game.puck.y,game.puck.z); halo.position.set(game.puck.x,.125,game.puck.z); } }; return api; }
+      puck.position.set(game.puck.x,.125+game.puck.y,game.puck.z); halo.position.set(game.puck.x,.125,game.puck.z); } }; return api; }
 /* La patinoire du parc: deux filets et une partie entre voisins sur la glace déjà en place. */
 export const POND={hw:14.9,hd:7.9,cr:.6,goal:12.6}, NEIGHBOURS=[['Lynx',0xd92f27,0xffffff],['Huards',0x0b4ea2,0xf2c84b]];
 export function buildPond(scene,pos,vc){ const g=new THREE.Group(),m=new Builder(); g.position.set(pos.x,0,pos.z); g.rotation.y=pos.ry; scene.add(g); net(m,POND.goal); g.add(m.mesh(vc)); return Object.assign(stage(g,POND,NEIGHBOURS),{group:g}); }
