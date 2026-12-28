@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { unefois } from './leger.js';
 /* Les matières du village: textures photographiées (CC0) rangées dans deux bandes de 16 carreaux, un ciel photographié qui éclaire la scène,
    et une seule matière pour tout ce qui est bâti. Chaque sommet porte le numéro de sa matière et sa position en mètres sur la pièce. */
 // numéros 0 à 15: carreaux de textures/detail.jpg et relief.jpg; au-delà: matières dérivées
@@ -31,7 +32,7 @@ export function nightly(m){ const old=m.onBeforeCompile,own=Object.hasOwn(m,'cus
   m.customProgramCacheKey=()=>(own?own.call(m):sig)+'nuit'; return m; }
 
 const px=(w,h,d,fill)=>{const a=new Uint8Array(w*h*d*4);for(let i=0;i<a.length;i+=4)a.set(fill,i);return a;};
-const strip=(data,s,n,srgb)=>{ const t=new THREE.DataArrayTexture(data,s,s,n); t.format=THREE.RGBAFormat; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=8; t.needsUpdate=true; return t; };
+const strip=(data,s,n,srgb)=>{ const t=new THREE.DataArrayTexture(data,s,s,n); t.format=THREE.RGBAFormat; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=8; t.needsUpdate=true; return unefois(t); };
 const image=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(src));i.src=src;});
 export async function layers(src,srgb,size=0){ const im=await image(src),q=im.width,s=size||q,n=Math.round(im.height/q),c=document.createElement('canvas'); c.width=s; c.height=s; const g=c.getContext('2d',{willReadFrequently:true}),out=new Uint8Array(s*s*4*n); for(let i=0;i<n;i++){ g.drawImage(im,0,i*q,q,q,0,0,s,s); out.set(g.getImageData(0,0,s,s).data,i*s*s*4); } return strip(out,s,n,srgb); }
 

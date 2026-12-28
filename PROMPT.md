@@ -1010,6 +1010,17 @@ Facultatif : il faut un dépôt GitHub et un compte Azure. Ne crée aucune resso
 
 À la fin, résume ce que tu as construit, ce que tu as testé et ce que tu n'as pas pu vérifier.
 
+## 39. Tenir dans la mémoire d'un téléphone
+
+Sans changer un seul détail visible, vise moins de 750 Mo de pointe au chargement et moins de 300 Mo ensuite pour la page dans Safari sur iPhone.
+
+- **Sommets partagés.** Deux sommets identiques au bit près ne sont gardés qu'une fois, avec un index. Rien n'est simplifié ni arrondi de plus.
+- **Assemblage en tableaux typés.** Aucune liste de nombres pour les points. Verse les pièces finies dans leurs tuiles au fur et à mesure, et rends la main au navigateur entre deux lots pour qu'il libère la place.
+- **Une seule copie.** Une fois une tuile envoyée à la carte graphique, la page oublie la sienne. L'escalade et les objets cassés la relisent au besoin, puis elle est oubliée de nouveau.
+- **Dessins d'affiches.** Efface le canevas d'une texture extérieure dès son envoi, sauf s'il sera redessiné. Ne le fais pas dans les lieux qu'on visite : leurs textures sont détruites puis réutilisées.
+- **Image coupée par l'appareil.** Recharge la page et reprends au même endroit, une fois par minute au plus.
+- **Preuve.** Compare l'ancienne et la nouvelle version pixel par pixel, sur une douzaine de vues fixes.
+
 ## Annexe A. Sources des photos CC0
 
 Pages d'origine, licence CC0 1.0 indiquée pour chacune. Auteur entre parenthèses quand il est connu.

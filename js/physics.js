@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lire, ecrire } from './leger.js';
 import { G } from './build.js';
 /* La physique du village. Trois sortes d'objets:
    - les autos, dans le plan: masse, inertie, chocs qui font pivoter;
@@ -20,12 +21,14 @@ export function makePhysics(scene,{snowAt,hit,push,calm,on}){
   const floor=(x,z)=>.06+Math.max(0,snowAt(x,z)*.8-.02);
 
   /* ---------- sortir un objet du décor, et l'y remettre ---------- */
+  // n sommets dépliés: par la suite d'index I, ou d'affilée à partir de v0
+  const extrait=(src,v0,n,I)=>{ let lo=v0,hi=v0+n-1; if(I){lo=1e9;hi=0;for(const i of I){if(i<lo)lo=i;if(i>hi)hi=i;}} const g=new THREE.BufferGeometry(); for(const k in src.attributes){ const a=src.attributes[k],s=a.itemSize,q=lire(a,lo*s,(hi-lo+1)*s),out=I?new q.constructor(n*s):q; if(I)for(let i=0;i<n;i++)for(let j=0;j<s;j++)out[i*s+j]=q[(I[i]-lo)*s+j]; g.setAttribute(k,new THREE.BufferAttribute(out,s,a.normalized)); } return g; };
   const lift=o=>{ const g=new THREE.Group(),c=Math.cos(o.ry),s=Math.sin(o.ry); g.position.set(o.x,o.cy,o.z); g.quaternion.setFromAxisAngle(UP,o.ry); o.rest=new THREE.Matrix4().compose(g.position,g.quaternion,ONE).invert(); o.back=[];
-    const local=(geo,src,v0,n)=>{ const p=new Float32Array(n*3),nn=new Float32Array(n*3),sp=src.attributes.position,sn=src.attributes.normal; for(let i=0;i<n;i++){ const x=sp.getX(v0+i)-o.x,y=sp.getY(v0+i)-o.cy,z=sp.getZ(v0+i)-o.z,a=sn.getX(v0+i),b=sn.getY(v0+i),d=sn.getZ(v0+i); p[i*3]=x*c-z*s;p[i*3+1]=y;p[i*3+2]=x*s+z*c; nn[i*3]=a*c-d*s;nn[i*3+1]=b;nn[i*3+2]=a*s+d*c; } geo.setAttribute('position',new THREE.BufferAttribute(p,3)); geo.setAttribute('normal',new THREE.BufferAttribute(nn,3)); for(const k in src.attributes)if(k!=='position'&&k!=='normal'){const a=src.attributes[k];geo.setAttribute(k,new THREE.BufferAttribute(a.array.slice(v0*a.itemSize,(v0+n)*a.itemSize),a.itemSize,a.normalized));} };
+    const local=(geo,src0,v0,n,I)=>{ const src=extrait(src0,v0,n,I); v0=0; const p=new Float32Array(n*3),nn=new Float32Array(n*3),sp=src.attributes.position,sn=src.attributes.normal; for(let i=0;i<n;i++){ const x=sp.getX(v0+i)-o.x,y=sp.getY(v0+i)-o.cy,z=sp.getZ(v0+i)-o.z,a=sn.getX(v0+i),b=sn.getY(v0+i),d=sn.getZ(v0+i); p[i*3]=x*c-z*s;p[i*3+1]=y;p[i*3+2]=x*s+z*c; nn[i*3]=a*c-d*s;nn[i*3+1]=b;nn[i*3+2]=a*s+d*c; } geo.setAttribute('position',new THREE.BufferAttribute(p,3)); geo.setAttribute('normal',new THREE.BufferAttribute(nn,3)); for(const k in src.attributes)if(k!=='position'&&k!=='normal'){const a=src.attributes[k];geo.setAttribute(k,new THREE.BufferAttribute(a.array.slice(v0*a.itemSize,(v0+n)*a.itemSize),a.itemSize,a.normalized));} };
     // dans la tuile, les triangles sont écrasés en un point
     const hide=(mesh,v0,n)=>{ const a=mesh.geometry.attributes.position,k=a.array.slice(v0*3,(v0+n)*3); for(let i=0;i<n;i++)a.array.set(k.subarray(0,3),(v0+i)*3); a.addUpdateRange(v0*3,n*3); a.needsUpdate=true; o.back.push(()=>{a.array.set(k,v0*3);a.addUpdateRange(v0*3,n*3);a.needsUpdate=true;}); };
     const put=(geo,mat,cast)=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=cast; m.receiveShadow=true; g.add(m); return m; };
-    for(const [mesh,v0,n] of o.parts){ const geo=new THREE.BufferGeometry(); local(geo,mesh.geometry,v0,n); hide(mesh,v0,n); put(geo,mesh.material,mesh.castShadow); }
+    for(const [mesh,i0,n] of o.parts){ const geo=new THREE.BufferGeometry(),ix=mesh.geometry.index,I=lire(ix,i0,n); local(geo,mesh.geometry,0,n,I); ecrire(ix,i0,I.slice().fill(I[0])); o.back.push(()=>ecrire(ix,i0,I)); put(geo,mesh.material,mesh.castShadow); }
     if(o.quad){ const [mesh,v0,n]=o.quad,geo=new THREE.BufferGeometry(); local(geo,mesh.geometry,v0,n); hide(mesh,v0,n); const ix=[]; for(let q=0;q<n;q+=4)ix.push(q,q+1,q+2,q,q+2,q+3); geo.setIndex(ix); put(geo,mesh.material,false); }
     for(const [mesh,i] of o.inst||[]){ const m=new THREE.Mesh(mesh.geometry,mesh.material),k=new THREE.Matrix4(); mesh.getMatrixAt(i,k); M.copy(o.rest).multiply(k).decompose(m.position,m.quaternion,m.scale); m.castShadow=true; m.receiveShadow=true; m.userData.shared=1; g.add(m); mesh.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0)); mesh.instanceMatrix.needsUpdate=true; o.back.push(()=>{mesh.setMatrixAt(i,k);mesh.instanceMatrix.needsUpdate=true;}); }
     for(const p of o.plates||[]){ const par=p.parent,pos=p.position.clone(),q=p.quaternion.clone(); p.visible=true; M.copy(o.rest).multiply(p.matrixWorld).decompose(p.position,p.quaternion,p.scale); p.userData.shared=1; g.add(p); o.back.push(()=>{par.add(p);p.position.copy(pos);p.quaternion.copy(q);}); }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alleger, souder } from './leger.js';
 import { Builder, G, rng } from './build.js';
 import { H } from './home.js';
 /* Meubles et objets des maisons. Home assemble des pièces à bords arrondis, des formes tournées, des tubes et des coussins en un seul maillage,
@@ -44,7 +45,7 @@ export class Home extends Builder {
   // drap posé: bande de largeur w (x) et longueur d (z), qui retombe de `drop` sur les côtés choisis
   spread(x,y,z,w,d,drop,col,mat,o=NO){ this.mat=mat||H.sheet; const r=.07,W=w/2,hang=(t,s)=>{const a=Math.abs(t)*(W+s);return a<W-r?[a,0]:a<W-r+r*1.57?[W-r+r*Math.sin((a-W+r)/r),-r*(1-Math.cos((a-W+r)/r))]:[W+.008,-r-(a-W+r-r*1.57)];}; const se=(x*5+z*3)%7;
     this.turn(x,y,z,o.ry,0,0,()=>this.grid(o.nu||26,o.nv||22,(u,v)=>{const [X,Y]=hang(u,drop),e=(v*.5+.5)*(d+(o.foot||0)); let zz=e,yy=0; if(o.foot&&e>d-r){const a=e-d+r;if(a<r*1.57){zz=d-r+r*Math.sin(a/r);yy=-r*(1-Math.cos(a/r));}else{zz=d+.008;yy=-r-(a-r*1.57);}} const flat=Y>-.02&&yy>-.02?1:.3,n=(o.puff??.02)*flat*(Math.sin(X*7*Math.sign(u)+zz*3.1+se)*.5+Math.sin(X*13-zz*9+se*2)*.28+Math.sin(zz*15+u*4+se)*.22),fr=Y<-.06?.012*Math.sin(zz*17+se)*Math.min(1,-Y*4):0,fz=yy<-.06?.012*Math.sin(X*Math.sign(u)*17+se)*Math.min(1,-yy*4):0; return [Math.sign(u)*(X+fr),Y+yy+n+(o.puff??.02)*flat,zz+fz];},col)); this.mat=0; return this; }
-  mesh(mat,cast=true,receive=true){ const n=this.n0,g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(this.P.slice(0,n*3),3)); g.setAttribute('normal',new THREE.BufferAttribute(this.O.slice(0,n*4),4,true)); g.setAttribute('color',new THREE.BufferAttribute(this.K.slice(0,n*4),4,true)); g.setAttribute('aMat',new THREE.BufferAttribute(this.A.slice(0,n*4),4)); g.setAttribute('aUv',new THREE.BufferAttribute(this.U.slice(0,n*2),2)); const m=new THREE.Mesh(g,mat); m.castShadow=cast; m.receiveShadow=receive; return m; }
+  mesh(mat,cast=true,receive=true){ const n=this.n0,g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(this.P.subarray(0,n*3),3)); g.setAttribute('normal',new THREE.BufferAttribute(this.O.subarray(0,n*4),4,true)); g.setAttribute('color',new THREE.BufferAttribute(this.K.subarray(0,n*4),4,true)); g.setAttribute('aMat',new THREE.BufferAttribute(this.A.subarray(0,n*4),4)); g.setAttribute('aUv',new THREE.BufferAttribute(this.U.subarray(0,n*2),2)); if(n)alleger(souder(g),['normal','color','aUv']); const m=new THREE.Mesh(g,mat); m.castShadow=cast; m.receiveShadow=receive; return m; }
 }
 // trois assemblages dans le même repère: b solide, s souple à deux faces (rideaux, feuilles, papier), g verre
 export function kit(){ const b=new Home(),s=new Home(),g=new Home(); s.base=g.base=b.base; return {b,s,g,turn:(x,y,z,ry,f)=>b.turn(x,y,z,ry,0,0,f)}; }
