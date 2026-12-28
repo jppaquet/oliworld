@@ -31,6 +31,7 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
 - `js/autoroute.js` : autoroute des Aurores, cinq kilomètres entre Saint-Flocon et Port-Aurore, limite de 600 km/h. Son tracé est dans `js/relief.js`, la lumière de ses lampadaires dans `js/matter.js`.
 - `js/saisons.js` : herbe haute et fleurs autour du joueur. Les quatre saisons (touche V) changent aussi `js/matter.js`, `js/snow.js`, `js/nature.js` et `js/nuit.js`.
 - `js/iga.js` : épicerie IGA de la rue du Quai, extérieur et intérieur, avec 36 aliments. Le nom est écrit dans la police du jeu; le logo officiel n'est pas utilisé.
+- Menu (touche I) : carte, ski, drift, nuit, saison, son et aide. Chaque destination offre « Y aller directement » ou « Suivre le GPS » (`askPlace` et `allerDirect` dans `js/main.js`).
 - `js/ski.js` : mont Saint-Flocon (inventé), trois pistes, slalom chronométré, parc à neige et télésiège, en ski ou en snowboard (touche X).
 - `js/glisse.js` : poses du corps en ski et en snowboard, grabs, noms et points des tricks. `js/parc.js` : le parc à neige, ses trois tremplins, ses rails et ses caisses.
 - `js/rando.js` : la même montagne au printemps, en été et en automne. Trois sentiers balisés, cinq points de vue, longues-vues, camping et marcheurs. L'hiver ramène le ski.
