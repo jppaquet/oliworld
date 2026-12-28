@@ -204,7 +204,7 @@ Sept modèles se conduisent (section 14). Notations : `max`, `acc`, `neige`, `vi
 ## 7. À pied
 
 - **Espace** fait débarquer. Si l'auto roule à plus de 1,2 m/s, elle freine d'abord et on débarque sous 0,5 m/s. On sort du côté conducteur; sinon côté passager, puis derrière, puis devant, selon la place libre.
-- Première personne, yeux à 1,68 m, marche 3,8 m/s, course (Maj) 7,5 m/s, rayon de collision 0,35 m. Maisons, arbres, poteaux, clôtures et sa propre auto sont solides. On marche sur la neige, bancs compris.
+- Première personne, yeux à 1,68 m, marche 3,8 m/s, course 7,5 m/s (Maj, deux fois W, ou le pouce poussé à fond ; départ et arrêt progressifs, vue élargie de 8°, balancement plus fort), rayon de collision 0,35 m. Maisons, arbres, poteaux, clôtures et sa propre auto sont solides. On marche sur la neige, bancs compris.
 - **Espace** saute et grimpe : voir la section 28.
 - **E** à 3,6 m ou moins de l'auto : on remonte. Si une maison, l'épicerie ou le garage est aussi à portée de E, il faut regarder l'auto; le bouton qui n'agit pas perd sa touche. Plus loin : « Ton auto est à N m. Le point orange la montre sur la carte. » Adapte la couleur citée à ta carte.
 
@@ -445,7 +445,7 @@ Acheter ou choisir une auto la place à (5 ; 17), face à la rue, avec le joueur
 |---|---|---|
 | Conduire, marcher | WASD ou flèches | pouce gauche (manette virtuelle) |
 | Regarder | glisser, ou souris capturée à pied et en maison | pouce droit |
-| Frein à main, courir | Maj | |
+| Frein à main, courir | Maj (courir : aussi deux fois W) | pouce poussé à fond pour courir |
 | Entrer, sortir, escalier, télésiège; prendre un aliment, payer | E | bouton, ou toucher l'aliment |
 | Panier, à l'épicerie | P | bouton |
 | Débarquer; saut en ski; disco au sous-sol | Espace | bouton |
@@ -1027,6 +1027,7 @@ Sans changer un seul détail visible, vise moins de 750 Mo de pointe au chargeme
 - **Écran de jeu.** En haut à gauche, sous la plaque de rue, une seule rangée : le bouton Menu, toujours à la même place, puis seulement l'action du moment (Débarquer ou Monter, Quitter et Sommet en ski, Sortir dans un bâtiment, Panier au IGA). Rien d'autre. Sur téléphone, le bouton Menu n'a que son icône et la fiche de la maison proche se réduit à la photo, au prix, à l'adresse et aux boutons.
 - **Menu** (I, Échap ou le bouton). Panneau à gauche sur ordinateur, tiroir du bas sur téléphone ; le jeu reste visible derrière. En haut : carte et destinations, fiche de la maison (à l'intérieur), ski ou randonnée. Au milieu, des interrupteurs : drift, snowboard, nuit, son. Puis les quatre saisons, chacune son bouton, et l'aide. Chaque réglage montre son état ; seuls ceux qui servent à l'endroit présent sont affichés. Les touches directes marchent toujours.
 - **Choisir une destination.** Tout choix d'endroit (bouton, carte, fiche ou liste des maisons) ouvre la même question : « Y aller directement » ou « Suivre le GPS », avec la distance par la route. En direct, on sort d'abord de l'endroit où l'on est (maison, magasin, montagne, patinoire, spa, manège), puis on arrive dans son auto, garée dans la voie de droite, l'endroit du côté du passager, à la première place libre. Au parc et à la prison, on arrive devant l'entrée. Impossible pendant une poursuite de police ou dans une cellule barrée. L'autre ville se prépare pendant le fondu.
+- **Ordinateur et tablette.** Même écran dégagé : bouton Menu réduit à l'icône et à sa touche, petite carte ronde (150 px), fiche de maison compacte sur une rangée de boutons. À la souris, Sauter, Lancer, Passe et Arme ne sont que de petits rappels de touche, en bas à droite. À partir de 1200 px de large, les messages se placent tout en haut, hors de la route.
 - **Téléphone couché** (moins de 500 px de haut) : petite carte, messages en haut au centre, fiche en bas au centre.
 - **Corps penché.** Le manteau ne bascule pas d'un bloc avec le tronc : sous la taille, il suit le bassin, qui ne prend que le tiers de l'inclinaison. Un bassin de la couleur du pantalon ferme le dessous. Vérifie de dos et de côté l'élan du saut, la position de vitesse, l'atterrissage et chaque grab, en ski et en snowboard : aucun trou, aucun morceau détaché.
 
