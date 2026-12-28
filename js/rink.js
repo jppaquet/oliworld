@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { nightly } from './matter.js';
 import { Builder, G, rng, canvasTex } from './build.js';
 import { makeMatch } from './hockey.js';
-import { people, SKATE, GRIP } from './gens.js';
+import { people, climate } from './gens.js';
+import { patiner, gardien } from './patin.js';
 /* Patinoire des Épinettes: coordonnées locales, x le long de la rue, +z vers la rue. Équipes inventées. */
 export const TEAMS=[['Flocons',0xe8702a,0xffffff],['Tuques',0x1f7a68,0xf2c84b]];
 const HW=18, HD=9, CR=4.5, GOAL=14.8, SNOW=0xf5f7ff;
@@ -14,7 +15,7 @@ const iceTex=()=>canvasTex(2048,1024,(g,W,H)=>{ const s=W/36,R=rng(88),X=x=>(x+H
   dot(0,0,2.6,'#e6f2fc'); ring(0,0,2.6,blue); g.strokeStyle=blue;g.lineCap='round';g.lineWidth=.13*s; for(let i=0;i<6;i++){g.save();g.translate(X(0),Z(0));g.rotate(i*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-1.9*s);for(const [y,l] of [[.8,.45],[1.35,.38]]){g.moveTo(0,-y*s);g.lineTo(l*s,-(y+l)*s);g.moveTo(0,-y*s);g.lineTo(-l*s,-(y+l)*s);}g.stroke();g.restore();}
   g.lineWidth=1.6; for(let i=0;i<650;i++){g.strokeStyle=`rgba(${R()<.5?'255,255,255':'140,175,210'},${.12+R()*.3})`;const x=R()*W,y=R()*H,a=R()*6.3,l=40+R()*170;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5+R()*30,y+Math.sin(a)*l*.5+R()*30,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();} });
 const FACES=[0xe8b796,0xc98f6b,0xf0c9ab,0x8d5a3c,0xe0ab88];
-const player=([,c,t],gl,i)=>({px:0,pz:0,y:.1,a:0,scale:1.05,outfit:'jersey',coat:c,trim:t,hat:t,sock:c,pants:0x1b1d24,skin:FACES[i%5],...(gl?{gear:['skates','mask','pads','gstick'],lean:.42,legs:[[-.62,.95,.22],[-.62,.95,.22]],hold:[[-.30,1.02,.34],[.40,.95,.36]]}:{gear:['skates','helmet','stick'],lean:.40,hold:GRIP})});
+const player=([,c,t],gl,i)=>({px:0,pz:0,y:.1,a:0,scale:1.05,outfit:'jersey',coat:c,trim:t,hat:t,sock:c,pants:0x1b1d24,skin:FACES[i%5],gear:gl?['skates','mask','pads','gstick']:['skates','helmet','stick']});
 // un filet à chaque bout
 function net(m,goal){ for(const k of [-1,1]){ const x=k*goal,d=k*.95; for(const z of [-.95,.95]){ m.box(x,.7,z,.08,1.24,.08,0xd3333a).box(x+d/2,.12,z,.95,.05,.05,0xd3333a).box(x+d*.4,1.3,z,.76,.05,.05,0xd3333a); for(let i=1;i<5;i++)m.box(x+d*i/5,.7,z,.015,1.2,.015,0xf1f3f8); for(let i=1;i<6;i++)m.box(x+d*.45,.1+i*.2,z,.85,.015,.015,0xf1f3f8); }
     m.box(x,1.32,0,.08,.08,1.98,0xd3333a).box(x+d,.12,0,.05,.05,1.95,0xd3333a); for(let i=0;i<=10;i++)m.box(x+d*.9,.7,-.95+i*.19,.015,1.2,.015,0xf1f3f8); for(let i=1;i<7;i++)m.box(x+d*.9,.1+i*.18,0,.015,.015,1.9,0xf1f3f8); for(let i=1;i<5;i++)m.box(x+d*i/5.5,1.3,0,.015,.015,1.9,0xf1f3f8); } }
@@ -61,14 +62,20 @@ function stage(g,ice,teams,fans=[]){
   const game=makeMatch(ice), skaters=game.P.map((p,i)=>player(teams[p.t],p.gl,i+teams[0][1]%5)), me=player(teams[0],false,2), crowd=people(g,skaters.length+1+fans.length); let shown=false; me.ph=0; skaters.forEach(o=>{o.ph=o.px;});
   const puck=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.08,16),new THREE.MeshLambertMaterial({color:0x101116})); puck.userData.soft=1; g.add(puck);
   const halo=new THREE.Mesh(new THREE.RingGeometry(.3,.4,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.85,depthWrite:false})); halo.visible=false; halo.userData.soft=1; g.add(halo);
-  let last=null,wind=0; const api={game,P:game.P,st:game.st,puck:puck.position,guest:null,hold:null,ice,teams,
-    tick(t){ const dt=last===null?0:Math.min(.05,Math.max(0,t-last)); last=t; if(api.hold?.())return; const u=api.guest?.(); game.tick(dt,u);
-      // patinage: la foulée suit la vitesse, le corps pivote pour tirer
-      const list=[],glide=(o,v,x,z,a,lean)=>{ o.px=x;o.pz=z;o.a=a;o.ph=(o.ph||0)+dt*(1.6+v*1.25); if(!o.gear.includes('pads')){o.legs=SKATE(o.ph,Math.min(1,.12+v*.2));o.lean=lean;} else o.lean=.42+.05*Math.sin(t*2+x); list.push(o); };
-      game.P.forEach((p,i)=>{ if(!p.out)glide(skaters[i],Math.min(p.v||0,6),p.x,p.z,p.a+(p.swing>0?Math.sin(p.swing*22)*.5:0),.36+Math.min(p.v||0,6)*.02); });
-      halo.visible=!!u&&game.owner===game.U; if(u){ wind+=((u.wind||0)-wind)*Math.min(1,dt*14); const v=Math.min(Math.hypot(u.vx,u.vz),8),s=game.U.swing>0?Math.sin((.28-game.U.swing)/.28*Math.PI)*.9:0; glide(me,v,u.x,u.z,Math.atan2(u.fx,u.fz)-wind*.75+s,.34+v*.02); }
-      for(const o of fans){ o.up=game.flash>0?-2.5-.3*Math.sin(t*9+o.ph):0; o.both=game.flash>0; o.look=Math.max(-1,Math.min(1,Math.atan2(game.puck.x-o.px,game.puck.z-o.pz)))*.8; list.push(o); } crowd.draw(list);
-      puck.position.set(game.puck.x,.15,game.puck.z); halo.position.set(game.puck.x,.125,game.puck.z); } }; return api; }
+  // copeaux de glace: au freinage, et un peu à chaque poussée
+  const NC=70,chips=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.035),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}),NC),C=[],CM=new THREE.Matrix4(); chips.count=0; chips.frustumCulled=false; chips.userData.soft=1; g.add(chips); const copeaux=(o,p,n,k)=>{ const v=Math.hypot(p.vx,p.vz)||1; for(let i=0;i<n;i++){ if(C.length>=NC)C.shift(); const e=Math.random()-.5; C.push({x:o.px+p.vx/v*.25+e*.4,y:.1,z:o.pz+p.vz/v*.25+e*.4,vx:p.vx*k+(Math.random()-.5)*1.4,vy:.8+Math.random()*1.7*k*2,vz:p.vz*k+(Math.random()-.5)*1.4,t:.35+Math.random()*.3}); } };
+  const neige=dt=>{ let n=0; for(let i=C.length;i--;){ const c=C[i]; c.t-=dt;c.vy-=7*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt; if(c.t<0||c.y<.08)C.splice(i,1); } for(const c of C){const q=.5+c.t*1.6;chips.setMatrixAt(n++,CM.makeScale(q,q,q).setPosition(c.x,c.y,c.z));} chips.count=n; chips.visible=n>0; if(n)chips.instanceMatrix.needsUpdate=true; };
+  let last=null,wind=0,sec=false; // sans glace: souliers de course
+  const chausse=()=>{ const v=climate.s>0; if(v===sec)return; sec=v; for(const o of [...skaters,me]){o.gear=[v?'baskets':'skates',...o.gear.slice(1)];o.lk=null;o._p=null;} };
+  const pose=(o,p,dt,t,u)=>{ const k=game.puck,moi=game.owner===p,d=Math.hypot(k.x-p.x,k.z-p.z),q=p.act,c={x:p.x,z:p.z,a:p.a,vx:p.vx,vz:p.vz,rx:k.x,rz:k.z,g:p.g,tient:moi,joie:p.joie,deuil:game.flash>0&&!p.joie,sec};
+      if(p.gl){c.pare=p.pare;c.melee=p.melee;gardien(o,c,dt,t);return;}
+      const dv=game.pause>0?0:1,av=(k.x-p.x)*Math.sin(p.a)+(k.z-p.z)*Math.cos(p.a); c.mise=p.mise||!moi&&!!dv&&game.owner===null&&d<1.3; c.pres=!!dv&&!moi&&d<2.3&&av>.2&&(!game.owner||game.to===p); c.darde=!!dv&&!moi&&game.owner&&game.owner.t!==p.t&&d<2.4&&av>.5; if(q)c.act={k:q.k,u:q.t<0?q.t/q.el:q.t/q.suite,az:q.az}; if(u)c.elan=wind; const s=patiner(o,c,dt,t); if(dt>0&&!sec){ if(s.stop>.45&&s.v>1.2)copeaux(o,p,s.v>3?3:1,.42); else if(s.eff>.75&&s.v>3.5&&Math.random()<dt*7)copeaux(o,p,1,.12); } };
+  const api={game,P:game.P,st:game.st,puck:puck.position,guest:null,hold:null,ice,teams,skaters,me,
+    tick(t){ const dt=last===null?0:Math.min(.05,Math.max(0,t-last)); last=t; if(api.hold?.())return; chausse(); const u=api.guest?.(); game.tick(dt,u); const list=[]; if(u)wind+=((u.wind||0)-wind)*Math.min(1,dt*16); else wind=0;
+      game.P.forEach((p,i)=>{ if(!p.out){pose(skaters[i],p,dt,t);list.push(skaters[i]);} else skaters[i]._p=null; }); neige(dt);
+      halo.visible=!!u&&game.owner===game.U; if(u){ pose(me,game.U,dt,t,true); list.push(me); } else me._p=null;
+      for(const o of fans){ const but=game.flash>0; o.up=but?-2.5-.3*Math.sin(t*9+o.ph):0; o.both=but; o.y0??=o.y; o.y=o.y0+(but?Math.abs(Math.sin(t*5+o.ph))*.10:0); o.look=Math.max(-1,Math.min(1,Math.atan2(game.puck.x-o.px,game.puck.z-o.pz)))*.8; list.push(o); } crowd.draw(list);
+      puck.position.set(game.puck.x,.14+game.puck.y,game.puck.z); halo.position.set(game.puck.x,.125,game.puck.z); } }; return api; }
 /* La patinoire du parc: deux filets et une partie entre voisins sur la glace déjà en place. */
 export const POND={hw:14.9,hd:7.9,cr:.6,goal:12.6}, NEIGHBOURS=[['Lynx',0xd92f27,0xffffff],['Huards',0x0b4ea2,0xf2c84b]];
 export function buildPond(scene,pos,vc){ const g=new THREE.Group(),m=new Builder(); g.position.set(pos.x,0,pos.z); g.rotation.y=pos.ry; scene.add(g); net(m,POND.goal); g.add(m.mesh(vc)); return Object.assign(stage(g,POND,NEIGHBOURS),{group:g}); }

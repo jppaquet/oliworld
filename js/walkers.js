@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Builder, G, rng, canvasTex } from './build.js';
 import { people } from './gens.js';
+import { mix, ss } from './allure.js';
 export { people };
 /* Les passants marchent au bord des rues, autour du joueur seulement. Une boule de neige les fait réagir, et ils répliquent.
    Les boules de neige volent en cloche et éclatent sur ce qu'elles touchent. */
@@ -10,6 +11,8 @@ const HIT=['Hé !','Ayoye !','Bien visé !','Ha ha ha !','Ma tuque !','C’est l
 const TIR=['Ayoye !','Je suis touché !','Mon manteau !','Hé, ça va pas ?','Ouf !'], PEUR=['Au secours !','Sauve qui peut !','Ça tire !','Appelez la police !'], DEBOUT=['Je m’en vais, moi !','Au secours !','C’est froid !'];
 const MARQ=220, BOULES=90;
 
+// gestes des passants: saluer de la main, et lancer (on arme derrière la tête, puis le bras fouette)
+const geste=o=>(m,s,dt,now)=>{ o._s=(o._s||0)+((o.salue>0?1:0)-(o._s||0))*(1-Math.exp(-dt*9)); const B=m.arms[1],z=(v,k)=>{for(let i=0;i<4;i++)B[i]=mix(B[i],v[i],k);}; if(o._s>.02)z([-2.35,.42+.30*Math.sin(now*11),-.55,0],o._s); const arme=o.mood>0&&o.left>0&&o.throwIn<.45?ss(.45,.08,o.throwIn):0, suite=o.lift>0?o.lift:0; if(suite){ const u=1-suite; z(u<.3?[mix(-2.9,-1.5,u/.3),.10,mix(-1.1,-.1,u/.3),0]:[mix(-1.5,-.35,(u-.3)/.7),.05,-.15,0],1-ss(.6,1,u)); m.turn-=.45*(1-u); m.lean+=.16*(1-u); } else if(arme){ z([-2.55,.55,-1.65,0],arme); m.turn+=.55*arme; m.lean-=.08*arme; m.arms[0][0]=mix(m.arms[0][0],-1.1,arme); } if(o.fuite>0&&s.run>.5){ for(const j of [0,1]){m.arms[j][1]+=.18;m.arms[j][0]-=.15;} m.lean+=.05; } };
 export function makeWalkers(scene,{nodes,edges,burst}){
   const R=rng(606), pick=a=>a[Math.floor(R()*a.length)], at=[], grow=()=>{at.length=0;nodes.forEach(()=>at.push([]));edges.forEach(e=>{at[e.a].push(e);at[e.b].push(e);});}; grow();
   const crowd=people(scene,COUNT);
@@ -22,7 +25,7 @@ export function makeWalkers(scene,{nodes,edges,burst}){
   const tombe=(o,b)=>{ if(o.held)return; const d=o.ko>0; if(b.g.col!=null){ (o.taches??=[]).push({c:b.g.col,y:Math.min(1.72,Math.max(.55,b.y+(R()-.5)*.2)),a:(R()-.5)*1.5,k:.10+R()*.08}); if(o.taches.length>6)o.taches.shift(); } else {o.snow=1;o.sy=Math.min(1.75,Math.max(.95,b.y));} if(d){o.ko=Math.max(o.ko,1.8);return;} o.ko=o.k0=4.4+R()*1.2; o.mood=0; o.left=0; o.lift=0; o.fuite=0; say(o,pick(TIR)); panique(o.x,o.z); api.on?.('tir',o); };
   const boum=b=>{ const r=b.g.boom; for(let i=0;i<5;i++)burst(b.x+(R()-.5)*r*.6,.3+R()*1.2,b.z+(R()-.5)*r*.6,26,5.5); for(const o of L)if(o.x<1e5&&Math.hypot(o.x-b.x,o.z-b.z)<r)tombe(o,{...b,y:1.2}); for(const x of api.extra?.()||[])if(!x.kid&&Math.hypot(x.x-b.x,x.z-b.z)<r)for(let i=0;i<(x.bandit?3:1);i++)api.on?.('tir',x); panique(b.x,b.z,34); api.on?.('boum',b); };
   const spot=(e,side,end)=>{ const A=nodes[e.a],t=end?e.len-9:9; const w=e.walk||4.75;return {x:A.x+e.dx*t-e.dz*side*w,z:A.z+e.dz*t+e.dx*side*w}; };
-  const L=Array.from({length:COUNT},(_,i)=>({i,x:1e6,z:1e6,a:0,ph:R()*6,v:1.1+R()*.5,coat:pick(COATS),hat:pick(HATS),skin:pick(SKIN),dodge:0,mood:0,snow:0,shy:0,wait:0,throwIn:0,left:0,lift:0,greet:0}));
+  const L=Array.from({length:COUNT},(_,i)=>({i,x:1e6,z:1e6,a:0,ph:R()*6,v:1.1+R()*.5,coat:pick(COATS),hat:pick(HATS),skin:pick(SKIN),dodge:0,mood:0,snow:0,shy:0,wait:0,throwIn:0,left:0,lift:0,greet:0,salue:0,vit:0})); for(const o of L)o.geste=geste(o);
   // avance vers le prochain coin de rue, puis en choisit un autre
   const aim=o=>{ const p=spot(o.e,o.side,o.dir>0); o.tx=p.x; o.tz=p.z; };
   const next=o=>{ if(o.cross){o.cross=false;aim(o);return;} const n=o.dir>0?o.e.b:o.e.a,l=at[n],e=l.length>1?pick(l.filter(e=>e!==o.e)):o.e; o.dir=e.a===n?1:-1; o.e=e; o.side=R()<.5?1:-1; const p=spot(e,o.side,o.dir<0); o.tx=p.x; o.tz=p.z; o.cross=true; };
@@ -43,10 +46,10 @@ export function makeWalkers(scene,{nodes,edges,burst}){
         if(o.ko>0){ o.ko-=dt; o.go=false; o.dodge*=Math.exp(-dt*5); o.snow=Math.max(0,o.snow-dt*.05); if(o.ko<=0){o.ko=0;o.fuite=7;loinDe(o,p.x,p.z);say(o,pick(DEBOUT));} continue; } if(o.fuite>0)o.fuite-=dt;
         const cx=o.x-car.x,cz=o.z-car.z,cd=Math.hypot(cx,cz),bad=api.menace?.(),coming=speed>1.5&&cd<17&&(cx*car.vx+cz*car.vz)/speed>-2.5&&Math.abs(cx*car.vz-cz*car.vx)/speed<3.4||bad&&Math.hypot(o.x-bad.x,o.z-bad.z)<15; o.dodge+=((coming?1:0)-o.dodge)*Math.min(1,dt*7); // on saute dans le banc de neige quand une auto arrive
         const facing=!(o.fuite>0)&&d<2&&p.foot&&dx*Math.sin(o.a)+dz*Math.cos(o.a)>-.3; let want=Math.atan2(o.tx-o.x,o.tz-o.z),go=!facing; o.snow=Math.max(0,o.snow-dt*.05); o.lift=Math.max(0,o.lift-dt*2.2); o.greet-=dt;
-        if(facing&&o.greet<0&&!o.mood){o.greet=25;say(o,pick(HI));}
+        o.salue-=dt; if(facing&&o.greet<0&&!o.mood){o.greet=25;o.salue=1.5;say(o,pick(HI));}
         if(o.mood>0){ o.mood-=dt; go=false; want=Math.atan2(dx,dz); if(o.left>0&&(o.throwIn-=dt)<0){ if(p.foot&&d<24&&!p.hidden){ o.left--; o.throwIn=1.1+R()*.8; o.lift=1; const T=Math.max(.25,d/15),y0=1.65,e=.35+d*.035; api.throwFrom(o.x+Math.sin(o.a)*.5,y0,o.z+Math.cos(o.a)*.5,dx/T+(R()-.5)*e*2,(1.35-y0)/T+4.9*T,dz/T+(R()-.5)*e*2,o); if(R()<.6)say(o,pick(BACK)); } else {o.left=0;o.mood=Math.min(o.mood,.4);} } }
         o.a+=Math.atan2(Math.sin(want-o.a),Math.cos(want-o.a))*Math.min(1,dt*7);
-        if(go){ const v=o.v*(o.fuite>0?3.1:o.dodge>.3?2.4:1); o.x+=Math.sin(want)*v*dt; o.z+=Math.cos(want)*v*dt; o.ph+=dt*v*4.5; if(Math.hypot(o.tx-o.x,o.tz-o.z)<.6)next(o); } o.go=go; }
+        { const e=Math.abs(Math.atan2(Math.sin(want-o.a),Math.cos(want-o.a))),cible=go?o.v*(o.fuite>0?3.1:o.dodge>.3?2.4:1)*(e>1.2?.25:1):0; o.vit+=(cible-o.vit)*(1-Math.exp(-dt*(cible>o.vit?3.5:6))); } if(go){ const v=o.vit; o.x+=Math.sin(want)*v*dt; o.z+=Math.cos(want)*v*dt; if(Math.hypot(o.tx-o.x,o.tz-o.z)<.6)next(o); } o.go=go; }
       // boules en vol
       for(let i=air.length;i--;){ const b=air[i]; b.t+=dt; const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy,b.vz)*dt/.25)),h=dt/n; let end=false; for(let q=0;q<n&&!end;q++){ b.vy-=(b.g?b.g.grav:9.8)*h; b.x+=b.vx*h; b.y+=b.vy*h; b.z+=b.vz*h;
           const sol=b.g?(api.sol?.(b.x,b.z)??.1):.12; if(b.y<sol||b.t>5){end=true;if(b.g?.col!=null){if(b.t<=5)marque(b.x,sol+.015,b.z,b.g.col,.13,true);}else burst(b.x,.2,b.z,10,2.2);if(!b.by&&!b.g){const o=L.find(o=>{const d=Math.hypot(o.x-b.x,o.z-b.z);return d<3.2;});if(o&&!o.mood)say(o,pick(MISS));}}
@@ -56,7 +59,7 @@ export function makeWalkers(scene,{nodes,edges,burst}){
           if(!end&&b.y<(b.g?14:6.5)){ const k=api.solid?.(b); if(k){end=true;if(b.g?.col!=null){if(k!==2)marque(b.x-b.vx*h*.5,b.y,b.z-b.vz*h*.5,b.g.col,.10,false);}else burst(b.x,b.y,b.z,12,1.8);} } if(end&&b.g?.boom)boum(b); }
         if(end)air.splice(i,1); }
       let nb=0,np=0; for(const b of air){ M.compose(P.set(b.x,b.y,b.z),Q.identity(),S.setScalar(b.g?b.g.gros:.2)); if(b.g?.col!=null){pballs.setMatrixAt(np,M);pballs.setColorAt(np++,CO.setHex(b.g.col));} else balls.setMatrixAt(nb++,M); } balls.count=nb; balls.instanceMatrix.needsUpdate=true; pballs.count=np; if(np){pballs.instanceMatrix.needsUpdate=true;pballs.instanceColor.needsUpdate=true;} S.setScalar(1);
-      let ns=0,nt=0; const seen=[]; for(const o of L){ if(o.x>1e5)continue; const sh=o.dodge*2.1; o.px=o.x-o.e.dz*o.side*sh; o.pz=o.z+o.e.dx*o.side*sh; o.y=.1+Math.sin(o.dodge*Math.PI)*.35+o.dodge*.45; o.sw=o.go?Math.sin(o.ph)*.55:0; { const k=o.ko>0&&!o.held?Math.min(1,(o.k0-o.ko)/.32)*Math.min(1,o.ko/.9):0; o.tilt=o.held?o.tilt0||0:k?-Math.PI/2*k*k*(3-2*k):o.mood>5?-.18:0; if(k){ const g=u=>api.sol?.(o.px-Math.sin(o.a)*u,o.pz-Math.cos(o.a)*u)??.1; o.y+=(.10+Math.max(0,Math.max(g(.4),g(1),g(1.6))-.12))*k; } } o.up=o.lift>0?-2.9*Math.sin(Math.min(1,o.lift)*Math.PI*.5):0; seen.push(o); }
-      crowd.draw(seen,(o,B)=>{ if(o.snow>.05)splat.setMatrixAt(ns++,M.compose(P.set(.05,o.sy||1.2,.17),Q.identity(),new THREE.Vector3(.34*o.snow,.32*o.snow,.1)).premultiply(B)); if(o.taches)for(const q of o.taches){ pswat.setMatrixAt(nt,M.compose(P.set(Math.sin(q.a)*.17,q.y,Math.cos(q.a)*.165),Q.identity(),new THREE.Vector3(q.k*2,q.k*2.2,.10)).premultiply(B)); pswat.setColorAt(nt++,CO.setHex(q.c)); } }); pswat.count=nt; if(nt){pswat.instanceMatrix.needsUpdate=true;pswat.instanceColor.needsUpdate=true;} splat.count=ns; splat.instanceMatrix.needsUpdate=true;
+      let ns=0,nt=0; const seen=[]; for(const o of L){ if(o.x>1e5)continue; const sh=o.dodge*2.1; o.px=o.x-o.e.dz*o.side*sh; o.pz=o.z+o.e.dx*o.side*sh; o.y=.1+Math.sin(o.dodge*Math.PI)*.35+o.dodge*.45; o.vole=o.dodge>.12&&o.dodge<.9; { const k=o.ko>0&&!o.held?Math.min(1,(o.k0-o.ko)/.32)*Math.min(1,o.ko/.9):0; o.tilt=o.held?o.tilt0||0:k?-Math.PI/2*k*k*(3-2*k):o.mood>5?-.18:0; if(k){ const g=u=>api.sol?.(o.px-Math.sin(o.a)*u,o.pz-Math.cos(o.a)*u)??.1; o.y+=(.10+Math.max(0,Math.max(g(.4),g(1),g(1.6))-.12))*k; } } seen.push(o); }
+      crowd.draw(seen,(o,G,B)=>{ if(o.snow>.05)splat.setMatrixAt(ns++,M.compose(P.set(.05,o.sy||1.2,.17),Q.identity(),new THREE.Vector3(.34*o.snow,.32*o.snow,.1)).premultiply(B)); if(o.taches)for(const q of o.taches){ pswat.setMatrixAt(nt,M.compose(P.set(Math.sin(q.a)*.17,q.y,Math.cos(q.a)*.165),Q.identity(),new THREE.Vector3(q.k*2,q.k*2.2,.10)).premultiply(B)); pswat.setColorAt(nt++,CO.setHex(q.c)); } }); pswat.count=nt; if(nt){pswat.instanceMatrix.needsUpdate=true;pswat.instanceColor.needsUpdate=true;} splat.count=ns; splat.instanceMatrix.needsUpdate=true;
       for(const b of talk){ b.t-=dt; b.s.visible=b.t>0; if(b.t>0){ const o=b.o,d=Math.hypot(o.x-p.x,o.z-p.z),k=Math.max(1.5,d*.15); b.s.position.set(o.px??o.x,(o.y||0)+(o.top||2.1)+.1,o.pz??o.z); b.s.scale.set(k,k*112/384,1); b.s.material.opacity=1; } } } };
   return api; }

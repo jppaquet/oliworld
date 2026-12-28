@@ -1,14 +1,14 @@
-# Prompt : recrée « Tour du quartier » à partir de zéro
+# Prompt : recrée « Oliworld » à partir de zéro
 
 Tu es un agent de code. Construis au complet le site décrit ici. Tu n'as accès ni au projet d'origine ni à ses fichiers : tout ce qu'il te faut est dans ce document. Pour ce qui est marqué « libre », décide toi-même, sans demander.
 
 ## 1. Le projet
 
-**Tour du quartier** est un site immobilier qui se joue comme un jeu vidéo. Au lieu de parcourir une liste de maisons à vendre, on conduit une auto dans un village québécois enneigé et fictif, **Saint-Flocon**. On s'arrête devant une maison, on y entre à la première personne et on la visite du sous-sol à l'étage. Le village offre aussi deux patinoires où l'on joue au hockey, une université, deux écoles, deux garderies, trois parcs avec des modules pour enfants, une montagne de ski, un concessionnaire d'autos, un garage et une épicerie. On peut déneiger les rues avec une charrue, lancer des boules de neige aux passants et, à pied, sauter et grimper presque partout : bancs de neige, autos, toits, modules de jeu.
+**Oliworld** est un jeu 3D en monde ouvert, dans le navigateur. On part en auto dans un village québécois enneigé et fictif, **Saint-Flocon**, et on fait ce qu'on veut. Visiter les maisons à vendre est une activité parmi d'autres : on s'arrête devant une maison, on y entre à la première personne et on la visite du sous-sol à l'étage. Le village offre deux patinoires où l'on joue au hockey, une université, deux écoles, deux garderies, trois parcs avec des modules pour enfants, une montagne de ski, un concessionnaire d'autos, un garage et une épicerie. On peut déneiger les rues avec une charrue, lancer des boules de neige aux passants et, à pied, sauter et grimper presque partout : bancs de neige, autos, toits, modules de jeu.
 
 - **Public :** grand public, sur ordinateur, tablette et téléphone.
 - **Langue :** tout est en français québécois, au « tu ». Nombres, prix et décimales au format `fr-CA` (« 489 000 $ », « 25,9 s »).
-- **Contenu fictif :** le village, les annonces, les écoles, les garderies, les équipes et les marques d'autos sont inventés, comme les commerces, sauf le nom de l'épicerie (section 21). L'écran d'accueil dit que le village et les annonces sont fictifs.
+- **Contenu fictif :** le village, les annonces, les écoles, les garderies, les équipes et les marques d'autos sont inventés, comme les commerces, sauf le nom de l'épicerie (section 21). L'écran d'accueil dit que le monde et les annonces sont fictifs.
 
 ## 2. Ce qui est figé, ce qui est libre
 
@@ -199,7 +199,7 @@ Sept modèles se conduisent (section 14). Notations : `max`, `acc`, `neige`, `vi
 - Caméra de poursuite : 7,6 m derrière (× facteur du modèle) + 0,1 × vitesse, 3,1 m de haut. On peut regarder autour en glissant; la vue revient derrière l'auto quand on roule.
 - **T** replace l'auto au centre de la rue la plus proche, dans son axe. Si elle y est déjà, affiche plutôt « Pour sauter, débarque d'abord avec Espace, puis appuie encore sur Espace ».
 - **Mode drift :** voir la section 22.
-- L'accueil montre le vrai village derrière le texte, avec l'auto du joueur.
+- L'accueil montre le vrai monde en mouvement derrière le nom du jeu : la rue Principale vue d'en haut avec le mont au fond, les matchs de hockey en cours, l'auto du joueur (voir « Accueil et aide »).
 
 ## 7. À pied
 
@@ -484,8 +484,12 @@ Nom de la rue, de la pièce ou de la piste; boutons; mini-carte; vitesse (en aut
 
 ### Accueil et aide
 
-- « Tour du quartier » / « Soixante-huit maisons à vendre à Saint-Flocon. Prends la voiture, arrête-toi devant celle qui te plaît et entre la visiter. » / « Prendre le volant » / « Voir la liste » / « Village et annonces fictifs. Photos et textures libres de droits (CC0). »
-- Au retour, le bouton devient « Reprendre la route » ou « Reprendre la visite ».
+- **Le monde d'abord, les maisons ensuite.** Le nom « Oliworld » est un dessin SVG : les lettres sont des rues (asphalte, bord de neige, ligne jaune pointillée), le point du « i » est un arrêt, et le « O » est une petite planète qui tourne, avec le mont, la grande roue, la ville, une maison, un but de hockey et un avion. Une auto rouge en fait le tour.
+- Pendant le chargement : fond bleu, le nom au milieu, « Déneigement des rues… ». Quand c'est prêt, le nom monte et le monde apparaît.
+- Derrière, des plans d'environ 10 s se suivent en fondu. Sur un appareil tactile, reste près du départ pour ménager la mémoire. Avec les animations réduites, un seul plan fixe et rien ne tourne.
+- Panneau bleu en bas (à droite sur un téléphone couché) : « Un monde ouvert à explorer en auto, en skis, en patins ou aux commandes d'un avion. » / « Jouer » / « Monde et annonces fictifs. Photos et textures libres de droits (CC0). »
+- Six départs directs : « Dévaler la montagne » (« Marcher en montagne » hors de l'hiver), « Jouer au hockey » (déjà sur la glace), « Monter dans un manège », « Piloter un avion », « Choisir un bolide » et, en dernier, « Visiter 68 maisons à vendre », qui ouvre la liste.
+- Au retour, « Jouer » devient « Reprendre la partie » ou « Reprendre la visite ».
 - L'aide liste toutes les commandes et les crédits des photos et des textures. Les conseils en jeu s'affichent au plus trois fois chacun.
 
 ### Accessibilité et son
@@ -832,7 +836,7 @@ Embarquer sur la glace, c'est entrer dans le match : on remplace un joueur de l'
 - **Prendre la rondelle :** en passant dessus. **La voler :** bâton près de celle de l'adversaire, ou en tirant à moins de 1,15 m. Les adversaires font pareil.
 - **Tir :** dans la direction du regard, de 17 à 30 m/s selon le temps d'appui (0,65 s au maximum). Un tir presque cadré est ramené juste à l'intérieur du poteau.
 - **Passe :** au coéquipier le mieux placé devant soi. Si un coéquipier a la rondelle, la même touche demande la passe.
-- **Autres joueurs :** le plus proche de la rondelle la poursuit, les autres se démarquent ou se replient. Le porteur évite les défenseurs, passe s'il est pressé, tire à moins de 9,5 m. Le gardien suit la rondelle à 3 m/s au plus, 2,5 sur un tir : les coins restent possibles.
+- **Autres joueurs :** le plus proche de la rondelle la poursuit, les autres se démarquent ou se replient. Le porteur évite les défenseurs, passe s'il est pressé, tire à moins de 9,5 m. Le gardien suit la rondelle à 3 m/s au plus, 2,5 sur un tir : les coins restent possibles. Un tir peut lever la rondelle.
 - Messages : « Tu comptes ! », « But des Tuques. », « Arrêt du gardien ! Vise un coin du filet. », « Fin du match : … ». Le match s'arrête quand une fenêtre est ouverte et reste jouable avec `prefers-reduced-motion`.
 - Sépare la logique du match de l'affichage pour pouvoir simuler des matchs complets sans navigateur.
 
@@ -844,7 +848,7 @@ Embarquer sur la glace, c'est entrer dans le match : on remplace un joueur de l'
 - **Enfants :** ils rient (« Ha ha ha ! », « Encore ! », « Bataille ! ») et ne ripostent pas. Ceux qui courent s'arrêtent une seconde, les bras en l'air.
 - **Modelé :** de vrais personnages, pas des boîtes ni des boudins. Visage avec paupières, nez, lèvres et oreilles, trois têtes (homme, femme, enfant), plusieurs peaux, coiffures, barbes et lunettes. Vêtements d'hiver avec plis, coutures, capuchons, boutons et foulards; mains à cinq doigts, gants et bottes lacées. Une expression aimable au repos.
 - Les mêmes personnages servent partout : passants, élèves avec sac à dos, enfants, joueurs et gardiens de hockey avec leur équipement, partisans, skieurs, commis et clients de l'épicerie, vendeur, garagiste, conducteur visible au volant et baigneurs des spas.
-- **Mouvement :** genoux et coudes qui plient, pas qui suit la vitesse, tête qui se tourne vers ce qui se passe. Le bas du manteau s'ouvre avec les jambes, sans que la cuisse le traverse.
+- **Mouvement :** genoux et coudes qui plient, pas qui suit la vitesse, tête qui se tourne vers ce qui se passe (détails à la section 41). Le bas du manteau s'ouvre avec les jambes, sans que la cuisse le traverse.
 - Dessine-les en pièces instanciées, avec trois niveaux de détail selon la distance. Vise environ 11 000 triangles par personne à quelques mètres et le détail complet seulement de tout près.
 
 ## 28. Sauter et grimper
@@ -1030,6 +1034,21 @@ Sans changer un seul détail visible, vise moins de 750 Mo de pointe au chargeme
 - **Ordinateur et tablette.** Même écran dégagé : bouton Menu réduit à l'icône et à sa touche, petite carte ronde (150 px), fiche de maison compacte sur une rangée de boutons. À la souris, Sauter, Lancer, Passe et Arme ne sont que de petits rappels de touche, en bas à droite. À partir de 1200 px de large, les messages se placent tout en haut, hors de la route.
 - **Téléphone couché** (moins de 500 px de haut) : petite carte, messages en haut au centre, fiche en bas au centre.
 - **Corps penché.** Le manteau ne bascule pas d'un bloc avec le tronc : sous la taille, il suit le bassin, qui ne prend que le tiers de l'inclinaison. Un bassin de la couleur du pantalon ferme le dessous. Vérifie de dos et de côté l'élan du saut, la position de vitesse, l'atterrissage et chaque grab, en ski et en snowboard : aucun trou, aucun morceau détaché.
+
+## 41. Mouvements des personnages
+
+Le mouvement se calcule à partir du déplacement réel, pas d'une oscillation. Une image arrêtée doit déjà montrer ce que la personne fait.
+
+- **Marche et course.** Le pied au sol reste planté pendant que le corps passe au-dessus : talon, plante, pointe. L'autre pied se lève et revient devant. La cadence et la longueur du pas suivent la vitesse; au-dessus de 2,5 m/s, on court, avec une phase en l'air, les coudes pliés et le corps penché. Bassin et épaules tournent en sens contraire. Le corps penche dans les virages et quand on accélère ou freine.
+- **Sur place.** Le poids passe d'une jambe à l'autre, la personne respire et regarde autour d'elle. Tourner sur place fait bouger les pieds.
+- **Gestes.** Saluer de la main; armer derrière la tête puis lancer; lever les bras en se sauvant; tomber les genoux et les bras lâches. Départs, arrêts et changements de pose sont toujours progressifs.
+- **Patinage.** Poussées de côté vers l'arrière, retour du pied sous le corps, croisés dans les virages, marche arrière en « C » pour les défenseurs qui se replient face à la rondelle, freinage avec les deux patins en travers et copeaux de glace. Un joueur accélère, freine et tourne avec de l'élan : jamais de demi-tour instantané.
+- **Bâton.** La palette suit vraiment la rondelle et les deux mains restent sur le manche. Le porteur promène la rondelle d'un côté à l'autre, plus large quand un adversaire approche. Sans la rondelle, il tient le bâton d'une main et balance l'autre bras. Un défenseur darde vers la rondelle. Certains joueurs sont gauchers.
+- **Tirs et passes.** Le tir frappé arme le bâton derrière l'épaule, le tir du poignet ramène la rondelle derrière soi, la passe la balaie. La rondelle part au moment du contact, puis le bâton continue sa course. Se faire enlever la rondelle pendant l'élan annule le tir.
+- **Gardien.** Position basse, petits pas de côté, papillon sur un tir, mitaine, bloqueur ou jambière du côté où la rondelle arrive.
+- **But et mise au jeu.** L'équipe qui marque lève les bras et rejoint le marqueur pendant environ trois secondes, l'autre baisse la tête. Tous reviennent ensuite au centre; les deux centres se placent face à face, bâton sur la glace.
+- **Bandits.** Ils courent le bâton dans une main. Tout près, ils le tiennent à deux mains par-dessus l'épaule, jambes fléchies, et tournent autour du joueur. Le coup s'arme derrière (0,44 s, le temps de reculer), passe devant avec un pas en avant, puis emporte les épaules. Touchés, ils chancellent une main à la tête; vaincus, ils tombent ou lèvent les mains, le bâton par terre. Ils contournent l'auto du joueur.
+- Mets ces calculs à part de l'affichage et de la logique du match, et prévois une page d'essai qui montre un geste image par image.
 
 ## Annexe A. Sources des photos CC0
 

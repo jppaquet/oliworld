@@ -14,7 +14,7 @@ export function makeArrests(scene,{carOf,patrol,traffic,walkers,gang,nodes,proje
     solid(){ return J&&J.unit?{x:V.x,z:V.z,hw:1,hd:2.15,c:cos(V.h),s:sin(V.h)}:null; },
     stop(){ if(J)finish(); }, force(k){ if(J)finish(); seul=true; wait=0; tries=0; alt=k==='pieton'?1:0; },
     tick(dt,P,still){ if(!still){ if(J)run(dt,P); else if(!patrol.chase){ if(gang.state==='pris'&&!gang.held)bandits(P); else if((wait-=dt)<0&&gang.state!=='pied'&&gang.state!=='chasse'){ wait=1.2; if((alt%2?pieton(P):chauffard(P))){alt++;tries=0;seul=false;} else if(!seul&&++tries>7){tries=0;alt++;} } } }
-      const ex=patrol.extra=[]; for(const o of duo)if(o.out){o.px=o.x;o.pz=o.z;o.sw=o.go?sin(o.ph)*(o.fast?.8:.5):0;ex.push(o);} const m=J&&J.moi; crowd.draw(m&&m.out?[Object.assign(m,{px:m.x,pz:m.z,y:.1,sw:m.go?sin(m.ph)*.45:0})]:[]); } };
+      const ex=patrol.extra=[]; for(const o of duo)if(o.out){o.px=o.x;o.pz=o.z;ex.push(o);} const m=J&&J.moi; crowd.draw(m&&m.out?[Object.assign(m,{px:m.x,pz:m.z,y:.1})]:[]); } };
 
   /* ---------- l'auto de police ---------- */
   const place=dt=>{ car.g.position.set(V.x,.06,V.z); car.g.rotation.set(0,V.h,0); V.spin+=V.v*dt/(car.spec.r||.36); for(const w of car.wheels)w.w.rotation.x=V.spin; };

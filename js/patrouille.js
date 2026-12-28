@@ -36,8 +36,8 @@ export function makePatrol(scene,{carOf,hit,vc,tone,calm}){
     // P: {x,z,v (m/s), foot}
     extra:[], tick(dt,t,P,still){ const near=api.extra.slice(); for(const o of all){ const d=hypot(o.ox-P.x,o.oz-P.z); o.cool=max(0,o.cool-dt); if(d<150&&!car){car=carOf(o.c);car.g.visible=false;scene.add(car.g);} if(o.off||d>130)continue; const m=o.man; m.a+=wrap((d<48?atan2(P.x-o.ox,P.z-o.oz):o.oa)-m.a)*(1-exp(-dt*5)); near.push(m);
         if(still||P.foot||api.chase||o.cool||o.c.gone)continue; if(P.v*3.6>(P.lim||LIMITE)){ if(d<REACH)api.begin(o,P); else if(d<75&&!o.warn&&((P.x-o.ox)*P.vx+(P.z-o.oz)*P.vz)<0){o.warn=true;api.on?.('attention',o);} } if(d>110)o.warn=false; }
-      if(api.chase&&!still)follow(dt,t,P); if(run.on)near.push(Object.assign(run.man,{px:run.x,pz:run.z,a:run.a,sw:sin(run.ph)*.8,lean:0}));
-      let n=0,w=0; const lot=near.slice(0,8); crowd.draw(lot,(m,B)=>{ if(w<N)bands.setMatrixAt(w++,B); if(m===run.man||m.nogun||n>=N)return; guns.setMatrixAt(n++,L.makeTranslation(0,1.46,.47).premultiply(B)); }); guns.count=n; bands.count=w; guns.instanceMatrix.needsUpdate=bands.instanceMatrix.needsUpdate=true; } };
+      if(api.chase&&!still)follow(dt,t,P); if(run.on)near.push(Object.assign(run.man,{px:run.x,pz:run.z,a:run.a,lean:0}));
+      let n=0,w=0; const lot=near.slice(0,8); crowd.draw(lot,(m,B,T)=>{ if(w<N)bands.setMatrixAt(w++,T); if(m===run.man||m.nogun||n>=N)return; guns.setMatrixAt(n++,L.makeTranslation(0,1.46,.47).premultiply(B)); }); guns.count=n; bands.count=w; guns.instanceMatrix.needsUpdate=bands.instanceMatrix.needsUpdate=true; } };
   const place=dt=>{ car.g.position.set(V.x,.06,V.z); car.g.rotation.set(0,V.h,0); V.spin+=V.v*dt/(car.spec.r||.36); for(const w of car.wheels)w.w.rotation.x=V.spin; };
   function follow(dt,t,P){ const k=api.chase,T=k.trail; k.t+=dt; const last=T[T.length-1]||V; if(hypot(P.x-last.x,P.z-last.z)>1.3)T.push({x:P.x,z:P.z}); k.d=hypot(P.x-V.x,P.z-V.z);
     // il te laisse passer avant de déboîter, puis suit ta trace à partir de là
