@@ -64,7 +64,7 @@ jobs:
             node --input-type=module --check < "$f" || { echo "::error::$f : erreur de syntaxe"; ok=false; }
           done
           demandes() {
-            grep -oE '(src|href)="[^":]+"' index.html | cut -d'"' -f2
+            grep -oE '(src|href)="[^":#][^":]*"' index.html | cut -d'"' -f2
             grep -ohE "(from|import) *\(? *['\"]\./[^'\"]+" js/*.js | sed -E "s|.*['\"]\./|js/|"
             grep -rhoE "['\"\`][A-Za-z0-9_-]+/[A-Za-z0-9_/-]+\.(jpg|png|webp|svg|mp3|ogg|wav|glb|json)['\"\`]" js index.html style.css | tr -d "'\"\`"
           }

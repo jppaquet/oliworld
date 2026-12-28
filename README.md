@@ -1,9 +1,10 @@
-# Tour du quartier
+# Oliworld
 
-Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statique, sans étape de build.
+Jeu 3D en monde ouvert : auto, ski, hockey, avion, manèges, police et bandits. On peut aussi visiter et acheter des maisons. Site statique, sans étape de build.
 
     python3 -m http.server 8143 --bind 127.0.0.1   # puis http://localhost:8143
 
+- `js/accueil.js` : écran de départ, filmé dans le vrai monde (rue Principale, matchs de hockey, auto du joueur). Le nom « Oliworld » est un dessin SVG dans `index.html`.
 - `js/data.js` : les 68 annonces (fictives). Même format pour de vraies annonces; les 58 dernières sont écrites en format court.
 - `js/town.js` : rues, terrains, maisons, itinéraire. `js/interior.js` : plan et meubles générés selon l'annonce, avec un sous-sol. Une seule maison, le 484 rue OLI Paquet, a le poteau et la boule disco; les autres ont une table de billard.
 - `js/matter.js` : matières réalistes (une seule matière pour tout le village, chaque surface dit de quoi elle est faite), ciel photographié, brume, lumière du ciel, pièces simulées derrière les fenêtres, sources des textures. `textures/` : ciel, couleurs et reliefs, tirés d'images CC0 d'ambientCG et de Poly Haven, créditées dans l'aide du jeu.
@@ -19,6 +20,7 @@ Site 3D pour visiter des maisons à vendre en voiture, puis à pied. Site statiq
 - `js/lieu.js` : base commune des lieux où on entre à pied. `js/gens.js`, `modeles/gens.bin` : tous les personnages, sculptés en pièces (têtes, cheveux, tuques, manteaux, bottes, équipement de hockey et de ski) et animés : passants, élèves, enfants, joueurs, skieurs, commis, conducteur, baigneurs. Trois niveaux de détail selon la distance.
 - `js/services.js` : façades et stationnements du poste de police, de l'hôpital, du Carrefour Saint-Flocon et des cinq boutiques de jouets. `js/police.js`, `js/hopital.js`, `js/centre.js` et `js/jouets.js` : leurs intérieurs, chargés seulement quand on y entre. `js/jouets.js` contient aussi les douze jouets à acheter. `js/livree.js` : livrées de l'auto de police et de l'ambulance.
 - `js/portes.js` : toutes les portes. Les 536 maisons ordinaires, leurs habitants, les commerces, les grands lieux, les cabanes et les immeubles de Port-Aurore, avec l'endroit d'où on peut entrer. `js/boutiques.js` : trente décors de commerce, choisis selon l'enseigne. `js/publics.js` : église, université, écoles, garderies, aérogares, tours de contrôle, hangars, salle de montre, atelier, chalet de ski, cabanes, halls d'immeuble, derniers étages avec vue et phare. Ces deux fichiers sont chargés seulement quand on entre.
+- `js/allure.js` : la démarche de toutes les personnes debout (marche, course, repos, chute), calculée d'après leur déplacement réel, et le bâton tenu à deux mains. `js/patin.js` : le patinage, le maniement du bâton et le gardien de but.
 - `js/walkers.js` : passants et boules de neige.
 - `js/climb.js` : saut, escalade et surfaces où l'on peut se tenir. `js/kids.js` : écoles, garderies, parcs et modules de jeu.
 - `js/campus.js` : Université BOBINE, rue des Érables (établissement inventé).
